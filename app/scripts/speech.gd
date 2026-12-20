@@ -5,8 +5,11 @@ extends Control
 
 const GAP := 60.0
 const MAX_W := 250.0
-const INSTANT := ["boop", "eyeroll", "annoyed", "hmph", "held", "thrown", "wall", "dizzy", "hurt", "hurtGentle", "petAfterHurt",
-	"edgeFall", "edgeBack", "wake", "ride", "shake", "jumpHappy", "fellEdge", "chakkar", "chakkarSit", "greet", "tantrum"]
+var INSTANT: PackedStringArray = ("boop eyeroll annoyed hmph held thrown wall dizzy hurt hurtGentle petAfterHurt edgeFall edgeBack wake ride shake " +
+	"reunion1 reunion2 reunion3 reunion4 reunionMissing jumpHappy fellEdge leadStart leadEnd twirlHappy twirlShock chakkar chakkarSit flee fleeSafe grump " +
+	"boing hopDown pass fail failSoft water typo needSudo forgotSudo fail1 failAgain termTantrum segfault killed danger dangerAfter forcepush " +
+	"chmod777 lazyCommit vim clear exit npmInstall npmDone gitStatusRepeat lsRepeat ctrlc passProud defendRobot caps nameCalled complain " +
+	"complainMany fixIt manners fridayDeploy lateNight novel why promptDefault robotDone robotFailed greet tantrum pet").split(" ")
 
 var lines: Dictionary
 var panel: PanelContainer
@@ -16,6 +19,7 @@ var left := 0.0
 var last_speech := -1e9
 var clock := 0.0
 var pending := ""                  # text waiting behind the "thinking" cloud
+var pending_thought := ""          # an inner thought waiting for the speech gap
 var pending_in := 0.0
 var font: SystemFont
 var style_say: StyleBoxFlat
@@ -83,6 +87,20 @@ func say(key: String, secs: float = 2.6, vars: Dictionary = {}, force: Variant =
 	return true
 
 
+## An inner thought (a feeling changed): waits for the speech gap, shown in a thought cloud.
+func think(txt: String) -> void:
+	if clock - last_speech < GAP:
+		pending_thought = txt
+		return
+	last_speech = clock
+	pending_thought = ""
+	_show("💭 . . .", true, 9)
+	pending = "💭 " + txt
+	pending_in = randf_range(.9, 1.5)
+	set_meta("pending_dur", 4.5)
+	set_meta("pending_think", true)
+
+
 func _show(txt: String, think: bool, dur: float) -> void:
 	pending = "" if not think else pending
 	label.text = txt
@@ -104,7 +122,10 @@ func tick(dt: float, head_top: Vector2, screen_w: float) -> void:
 		if pending_in <= 0:
 			var p := pending
 			pending = ""
-			_show(p, false, get_meta("pending_dur", 3.0))
+			_show(p, get_meta("pending_think", false), get_meta("pending_dur", 3.0))
+			set_meta("pending_think", false)
+	if pending_thought != "" and clock - last_speech >= GAP:
+		think(pending_thought)
 	if visible:
 		left -= dt
 		if left <= 0:

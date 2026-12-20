@@ -10,7 +10,7 @@
   <img src="docs/media/hello.gif" width="340" alt="hi. i'm PiaPia. i live here now. you can't stop me."/>
 </p>
 
-> **status:** the desktop app has started. PiaPia now lives on your actual screen (Godot 4, transparent click-through overlay): it falls, walks, eats, naps, snores, gets booped, patted, lifted, thrown and dizzy. Everything below (moods, feelings, window riding, terminal mode) runs in the browser prototype today and is being ported over piece by piece. PiaPia has opinions about the wait.
+> **status:** the desktop app is here. PiaPia lives on your actual screen (Godot 4, transparent click-through overlay) with the whole personality: moods, feelings, dancing, following you, sitting on and riding your real windows, and terminal mode. The browser prototype is still where new ideas get tried first.
 
 PiaPia is a desktop pet: 85% mischievous little troublemaker, 15% calm royal gentleman, 100% emotionally dependent on you. It walks around your screen, sits on your windows, falls off them, eats an alarming amount of bamboo, naps right after, and reacts to everything you do to it. That includes things you do in your terminal.
 
@@ -198,10 +198,10 @@ Yes, there's an eye roll. Yes, it has white eye-whites now. The first version ha
 
 - [x] the panda: rig, 29 faces, behaviours, physics, mood roller coaster, feelings, terminal reactions (browser preview)
 - [x] the desktop app in **Godot 4**, part 1: transparent click-through overlay, same art as the prototype, physics, booping, patting, lifting, throwing, chakkar, everyday panda life
-- [ ] desktop app part 2: mood roller coaster, feelings, belly dance, follow mode, Windows build
-- [ ] `piapia-sense` (Rust): window positions and cursor from the OS (D-Bus on Linux, Win32 on Windows)
-- [ ] `piapia-bridge`: a GNOME Shell extension, because Wayland won't tell anyone where windows are (KWin script, Sway/Hyprland adapters after)
-- [ ] shell hooks (bash / zsh / fish / PowerShell) + Claude Code hooks for terminal mode, plus the AI brain
+- [x] desktop app part 2: mood roller coaster, feelings, belly dance, follow mode, real windows (GNOME bridge, Windows helper), terminal mode (bash / zsh / fish / PowerShell + Claude Code hooks)
+- [ ] a tested Windows `.exe`, a Linux AppImage
+- [ ] KDE / Sway / Hyprland window bridges
+- [ ] the AI brain for terminal mode
 - [ ] water reminder: every 45 min, 9am to 11pm, goal 8 glasses. delivered with puppy eyes.
 - [ ] climbing, side-view waddle, a tiny water bottle
 - [ ] seasons: snowfall that piles up on idle windows and can be swept off with the cursor
@@ -215,8 +215,12 @@ app/                   the desktop app (Godot 4)
   scripts/main.gd      the overlay: transparent, always on top, clicks pass through everything but the panda
   scripts/panda.gd     physics + behaviour brain
   scripts/rig.gd       the body: sprites, faces, blinking, eyelids, eyes that follow you
+  scripts/mood.gd      the mood roller coaster + feelings
+  scripts/terminal.gd  terminal mode reactions
+  scripts/sense.gd     where your windows and cursor are (read-only)
   art/rig/             body parts as sprites (generated, don't hand-edit)
   data/                faces + every line it says (generated from the prototype)
+integrations/          GNOME bridge extension, shell + Claude Code hooks, installers
 prototype/index.html   the browser prototype: rig, faces, physics, moods, terminal brain (one file, no build)
 tools/rig/             exports the prototype's art and lines into the app
 tools/media/           records the GIFs in this README, frame by frame, deterministically
@@ -230,7 +234,9 @@ The prototype is the single source of truth for the art and the lines. Change it
 **To run the desktop app:**
 - [Godot **4.8**](https://godotengine.org/download) (the standard build, not .NET)
 - Linux with X11 or XWayland (GNOME on Wayland works; the app runs through XWayland), and a GPU that does OpenGL 3.3
-- Windows 10/11: coming soon
+- Windows 10/11 (PowerShell 5.1, which Windows already has)
+- **for window riding on Linux:** GNOME 45 or newer (it needs the small bridge extension in `integrations/`). Without it PiaPia still works, it just only knows about the floor.
+- **for terminal mode:** bash, zsh, fish or PowerShell; Claude Code if you want it reacting to your prompts
 
 **To run the browser prototype** (all the moods, today):
 - any modern browser: Chrome / Chromium / Edge / Firefox, on Linux, Windows or macOS
@@ -260,10 +266,22 @@ The prototype is the single source of truth for the art and the lines. Change it
    - **click** boops; five fast clicks earns attitude, seven a tantrum
    - **click its feet** to make it jump
    - **rub its head** to pat it
-   - quit with **Ctrl+C** in the terminal you started it from
-   - `godot --path app -- --windowed` runs it in a small window instead, for poking at it
+   - **double-click it, then move slowly** and it follows you; click anywhere to stop
+   - **circle the pointer round its belly** and it dances
+   - **right-click it** for a menu: feed, nap, dance, fast mood preview, quit
+   - `-- --fast` runs the mood roller coaster in seconds instead of 3-minute steps; `-- --debug` shows its state and mood under it
 
-3. **Open the browser prototype** (the full personality, moods included)
+3. **Let it see your windows and your terminal** (optional, once)
+   ```bash
+   integrations/install.sh            # Linux: GNOME bridge + shell hook + Claude Code hooks
+   integrations/install.sh --shell    # ...or pick: --gnome, --shell, --claude  (--remove undoes everything)
+   ```
+   On Windows: `powershell -ExecutionPolicy Bypass -File integrations\install.ps1` (window riding works there without extra setup).
+   Log out and back in once so GNOME loads the bridge, and open a new terminal for the shell hook.
+   Everything stays on your computer: the hooks write to a local file that only PiaPia reads, and anything that looks like a password, token or key is replaced with `[hidden]` before it's written.
+
+
+4. **Open the browser prototype** (where new ideas get tried first)
    ```bash
    xdg-open prototype/index.html        # Linux
    start prototype\index.html           # Windows
@@ -271,7 +289,7 @@ The prototype is the single source of truth for the art and the lines. Change it
    ```
    You should see PiaPia drop in from the top of the screen (shocked, it wasn't consulted), a fake terminal window, and a control panel on the left.
 
-4. **Play with the prototype.** The controls are also written at the top of the panel:
+5. **Play with the prototype.** The controls are also written at the top of the panel:
    - **press + drag** lifts it; let go while moving to throw it
    - **click** boops; five clicks fast gets you attitude; seven gets a tantrum
    - **click its feet** to make it jump
@@ -281,21 +299,27 @@ The prototype is the single source of truth for the art and the lines. Change it
    - drag the terminal's **title bar** while it's sitting on top; drag the terminal's **edges** to resize it
    - type commands into the terminal (try `sl`, `git push --force`, `cargo build` a few times); the **mode** button switches to "Claude prompt" mode
 
-5. **Watch the mood roller coaster without waiting 18 minutes.** Tick **"fast preview"** in the panel: each 3-minute step becomes a few seconds. Untick it to go back to real time.
+6. **Watch the mood roller coaster without waiting 18 minutes.** Tick **"fast preview"** in the panel: each 3-minute step becomes a few seconds. Untick it to go back to real time.
 
-6. **Prototype debug shortcuts** (add to the URL):
+7. **Prototype debug shortcuts** (add to the URL):
    - `?face=smug`: show one face (any of the 29 names in the face sheet)
    - `?state=sleep`: hold one behaviour
    - `?sim=60`: fast-forward 60 simulated seconds on load (uses fast-preview timings)
    - `?do=$sl`: run a terminal command on load; `?do=>why%20STILL` sends a prompt instead
 
-7. **Re-export the art into the app** after changing the prototype (optional):
+8. **Re-export the art into the app** after changing the prototype (optional):
    ```bash
    node tools/rig/export_rig.mjs              # sprites + faces + lines, about 5 seconds
    godot --headless --path app --import       # let Godot pick up the new sprites
    ```
 
-8. **Regenerate the GIFs** (optional):
+9. **Build a standalone app** (optional; needs Godot's export templates: Editor → Manage Export Templates)
+   ```bash
+   godot --headless --path app --export-release Windows ../build/windows/PiaPia.exe
+   godot --headless --path app --export-release Linux ../build/linux/PiaPia.x86_64
+   ```
+
+10. **Regenerate the GIFs** (optional):
    ```bash
    node tools/media/capture.mjs               # everything (about 2 minutes)
    node tools/media/capture.mjs dance throw   # just these scenes
@@ -306,6 +330,7 @@ The prototype is the single source of truth for the art and the lines. Change it
 - *"Chrome did not start"*: point it at your browser, e.g. `CHROME=chromium node tools/media/capture.mjs`.
 - *`ffmpeg: not found`*: install ffmpeg (see System requirements).
 - *The app window shows a black background instead of being see-through*: your compositor isn't compositing X11 windows (rare on GNOME/KDE). Try `-- --windowed`.
-- *Its eyes stop following the cursor over some windows*: on Wayland, an X11 app only sees the cursor over other X11 windows. The upcoming GNOME bridge fixes this.
+- *It never sits on your windows (Linux)*: the GNOME bridge isn't running. Check `gnome-extensions info piapia-bridge@piapia.github.io`, and log out and back in after installing it.
+- *It ignores your terminal*: open a new terminal after installing the hook, and make sure PiaPia is running (the hook stays silent otherwise).
 - *The panda is under the control panel* (prototype): drag it out. It doesn't mind. (It minds a little.)
 - *It's crying and you don't know why*: you ignored it. Pat its head. Think about what you've done.

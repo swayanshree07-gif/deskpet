@@ -3,37 +3,61 @@ extends Node2D
 ## Only the pixels under PiaPia catch the mouse (mouse passthrough polygon); everywhere else your clicks
 ## go straight to whatever is underneath. PiaPia never touches your real windows, cursor or focus.
 ##
-## Debug flags (after `--`):  --test-shots=DIR   run a short scripted scene, save screenshots, quit
-##                            --windowed         small normal window instead of the full overlay
+## Flags (after `--`):  --fast        mood roller coaster in seconds instead of 3-minute steps
+##                      --windowed    small normal window instead of the full overlay
+##                      --debug       show state / mood / feeling under the panda
+##                      --log         print every behaviour change
+##                      --test=NAME --shots=DIR   run a scripted self-test (see selftest.gd), then quit
 
 const Panda := preload("res://scripts/panda.gd")
 const Speech := preload("res://scripts/speech.gd")
 const Particles := preload("res://scripts/particles.gd")
+const Sense := preload("res://scripts/sense.gd")
+const Terminal := preload("res://scripts/terminal.gd")
+const SelfTest := preload("res://scripts/selftest.gd")
 
 var panda: Node2D
 var speech: Control
 var particles: Node2D
+var sense: RefCounted
+var terminal: RefCounted
+var menu: PopupMenu
+var debug_label: Label
 var area := Rect2i()               # the screen area the overlay covers (global desktop coordinates)
-var cur := Vector2.ZERO            # cursor, window coordinates
+var cur := Vector2.ZERO            # cursor, overlay coordinates
 var cur_prev := Vector2.ZERO
 var ptr_vel := Vector2.ZERO
 var pressed := false
 var args := {}
+var clock := 0.0
+var last_activity := 0.0           # last time you did anything (moved the mouse, typed a command)
+var last_pointer_move := 0.0
+var fake_windows = null            # self-tests put pretend windows here
+var testing := false
+var _wins := []
+var _wins_top := []
+var _wins_frame := -1
+var _catching := true
 
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=", true, 1)
 		args[kv[0]] = kv[1] if kv.size() > 1 else true
+	testing = args.has("test")
 	var win := get_window()
 	win.transparent_bg = true
-	if args.has("test-shots") or args.has("windowed"):
-		area = Rect2i(DisplayServer.screen_get_usable_rect().position + Vector2i(60, 60), Vector2i(900, 560))
+	win.title = "PiaPia"
+	if testing or args.has("windowed"):
+		area = Rect2i(DisplayServer.screen_get_usable_rect().position + Vector2i(60, 60), Vector2i(1000, 640))
 	else:
 		area = DisplayServer.screen_get_usable_rect()
 	win.position = area.position
 	win.size = area.size
 
+	sense = Sense.new()
+	if not testing:
+		sense.start()
 	particles = Particles.new()
 	panda = Panda.new()
 	speech = Speech.new()
@@ -43,8 +67,52 @@ func _ready() -> void:
 	add_child(ui)
 	ui.add_child(speech)
 	panda.setup(self)
-	if args.has("test-shots"):
-		_run_test(str(args["test-shots"]))
+	terminal = Terminal.new(panda)
+	_build_menu()
+	if args.has("debug") or testing:
+		debug_label = Label.new()
+		debug_label.add_theme_color_override("font_color", Color("#4A3A42"))
+		debug_label.add_theme_color_override("font_outline_color", Color.WHITE)
+		debug_label.add_theme_constant_override("outline_size", 5)
+		ui.add_child(debug_label)
+	if testing:
+		var t := SelfTest.new()
+		add_child(t)
+		t.run(self, str(args.test), str(args.get("shots", OS.get_user_data_dir().path_join("shots"))))
+
+
+func _exit_tree() -> void:
+	if sense:
+		sense.stop()
+
+
+func _build_menu() -> void:
+	menu = PopupMenu.new()
+	menu.add_item("Feed bamboo", 0)
+	menu.add_item("Nap time", 1)
+	menu.add_item("Dance!", 2)
+	menu.add_separator()
+	menu.add_check_item("Fast mood preview", 3)
+	menu.set_item_checked(menu.get_item_index(3), panda.mood.speed == "demo")
+	menu.add_separator()
+	menu.add_item("Quit PiaPia", 9)
+	menu.id_pressed.connect(_on_menu)
+	add_child(menu)
+
+
+func _on_menu(id: int) -> void:
+	match id:
+		0:
+			if panda.on != "": panda.go("eat")
+		1:
+			if panda.on != "": panda.go("sleep")
+		2:
+			if panda.on != "": panda.go("twirl")
+		3:
+			panda.mood.speed = "real" if panda.mood.speed == "demo" else "demo"
+			menu.set_item_checked(menu.get_item_index(3), panda.mood.speed == "demo")
+		9:
+			get_tree().quit()
 
 
 # ---------------------------------------------------------------- what the panda asks of the world
@@ -65,102 +133,118 @@ func pointer_velocity() -> Vector2:
 	return ptr_vel
 
 
+func touch() -> void:
+	last_activity = clock
+
+
+## Visible windows on this workspace, bottom -> top: {id, rect (overlay coords), z, focus, term}.
+func windows() -> Array:
+	var f := Engine.get_process_frames()
+	if f != _wins_frame:
+		_wins_frame = f
+		_wins = []
+		var src: Array = fake_windows if fake_windows != null else sense.windows()
+		var z := 0
+		for w in src:
+			var r := Rect2(float(w.x) - area.position.x, float(w.y) - area.position.y, float(w.w), float(w.h))
+			_wins.append({"id": int(w.id), "rect": r, "z": z, "focus": w.get("focus", false), "term": w.get("term", false)})
+			z += 1
+		_wins_top = _wins.duplicate()
+		_wins_top.reverse()
+	return _wins
+
+
+func windows_top_first() -> Array:
+	windows()
+	return _wins_top
+
+
+func window_by_id(id: int) -> Variant:
+	for w in windows():
+		if w.id == id:
+			return w
+	return null
+
+
 # ---------------------------------------------------------------- frame
 
 func _process(dt: float) -> void:
-	if not args.has("test-shots"):
-		cur = Vector2(DisplayServer.mouse_get_position() - get_window().position)
+	clock += dt
+	sense.tick(dt)
+	terminal.tick(dt)
+	if not testing and not pressed and not panda.leading:
+		if sense.has_pointer():
+			cur = sense.pointer() - Vector2(area.position)
+		else:
+			cur = Vector2(DisplayServer.mouse_get_position() - area.position)
 	if dt > 0:
 		ptr_vel = ptr_vel.lerp((cur - cur_prev) / dt, minf(1, dt * 18))
-	var moved := cur != cur_prev
+	if cur != cur_prev:
+		last_activity = clock
+		last_pointer_move = clock
+		panda.pointer_move(cur, pressed, ptr_vel)
 	cur_prev = cur
-	if moved:
-		panda.pointer_move(cur, MOUSE_BUTTON_MASK_LEFT if pressed else 0, ptr_vel)
 	panda.tick(minf(dt, 1.0 / 20))
 	speech.tick(dt, panda.head_top(), width())
+	if debug_label:
+		debug_label.text = "%s · %s · on %s · %s" % [panda.state, panda.rig.face_name(), panda.on if panda.on != "" else "air",
+			panda.mood.describe()] + ("" if testing else " · windows: " + sense.source)
+		debug_label.position = panda.position + Vector2(-debug_label.size.x / 2, 8)
 	_update_passthrough()
+	if fake_windows != null:
+		queue_redraw()
 
 
 func _update_passthrough() -> void:
-	# while it's held, the whole overlay catches the mouse so a fast drag can't slip off it
-	if pressed:
+	var catch_all: bool = pressed or panda.leading          # held, or following you: a click anywhere ends follow mode
+	if OS.get_name() == "Windows":
+		# on Windows a passthrough shape also clips drawing (bubbles, hearts), so instead the whole window
+		# lets clicks through, except while the cursor is over PiaPia
+		var catch: bool = catch_all or panda.contains(cur)
+		if catch != _catching:
+			_catching = catch
+			DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_MOUSE_PASSTHROUGH, not catch)
+		return
+	if catch_all:
 		DisplayServer.window_set_mouse_passthrough(PackedVector2Array())
 		return
 	DisplayServer.window_set_mouse_passthrough(panda.rig.hit_polygon())
 
 
 func _input(e: InputEvent) -> void:
-	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+	if testing:
+		return                                                # self-tests drive a pretend cursor
+	if e is InputEventMouseButton:
 		cur = e.position
+		if e.button_index == MOUSE_BUTTON_RIGHT and e.pressed and panda.contains(cur):
+			menu.position = Vector2i(e.position) + area.position
+			menu.popup()
+			return
+		if e.button_index != MOUSE_BUTTON_LEFT:
+			return
 		if e.pressed:
+			last_activity = clock
+			if panda.leading and not panda.contains(cur):
+				panda.end_lead()                              # a click elsewhere: "okay, stop here"
+				return
 			pressed = true
 			if e.double_click:
+				panda.double_click()
 				return
 			panda.pointer_down(cur)
-		else:
+		elif pressed:
 			pressed = false
 			panda.pointer_up(cur, ptr_vel)
 	elif e is InputEventMouseMotion:
 		cur = e.position
 
 
-# ---------------------------------------------------------------- self test
-
-## Scripted scene with a fake cursor: boop, pat, lift, throw. Saves screenshots so changes can be checked
-## without anyone at the keyboard.
-func _run_test(dir: String) -> void:
-	DirAccess.make_dir_recursive_absolute(dir)
-	var shot := func(n: String) -> void:
-		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png(dir.path_join(n + ".png"))
-		print("shot ", n, "  state=", panda.state, " face=", panda.rig.face_name())
-	var wait := func(s: float) -> void:
-		await get_tree().create_timer(s).timeout
-	var p: Vector2 = panda.position
-	await wait.call(2.0)
-	await shot.call("01_landed")
-	panda.go("walk")
-	panda.walk_target = p.x + 200
-	await wait.call(1.2)
-	await shot.call("02_walk")
-	panda.position.x = 450
-	panda.go("idle")
-	cur = panda.position + Vector2(0, -120)
-	panda.pointer_down(cur)
-	panda.pointer_up(cur, Vector2.ZERO)
-	await wait.call(.4)
-	await shot.call("03_boop")
-	for i in 90:                                  # rub its head
-		cur = panda.position + Vector2(cos(i * .5) * 40, -170 + sin(i * .5) * 20)
-		await get_tree().process_frame
-	await wait.call(.3)
-	await shot.call("04_pet")
-	panda.go("eat")
-	await wait.call(1.5)
-	await shot.call("05_eat")
-	panda.go("sleep")
-	await wait.call(2.2)
-	await shot.call("06_sleep")
-	for k in ["smug", "giggle", "love", "shocked", "annoyed", "puppy", "royal", "starstruck", "cry", "eyeroll", "debugging", "dizzy"]:
-		panda.go("face")
-		panda.st_dur = 99
-		panda.rig.set_face(k)
-		await wait.call(.5)
-		await shot.call("face_" + k)
-	cur = panda.position + Vector2(0, -100)       # lift and throw
-	pressed = true
-	panda.pointer_down(cur)
-	for i in 12:
-		cur += Vector2(0, -15)
-		await get_tree().process_frame
-	await shot.call("07_held")
-	for i in 6:
-		cur += Vector2(40, -10)
-		await get_tree().process_frame
-	pressed = false
-	panda.pointer_up(cur, Vector2(1800, -900))
-	await wait.call(.35)
-	await shot.call("08_thrown")
-	await wait.call(2.5)
-	await shot.call("09_after_throw")
-	get_tree().quit()
+## Pretend windows (self-tests only), drawn so the screenshots show them.
+func _draw() -> void:
+	if fake_windows == null:
+		return
+	for w in windows():
+		var r: Rect2 = w.rect
+		draw_rect(r, Color("#2B2735"))
+		draw_rect(Rect2(r.position, Vector2(r.size.x, 26)), Color("#3A3548"))
+		draw_rect(r, Color("#17121A"), false, 2)

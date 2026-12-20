@@ -1,0 +1,7 @@
+{
+  "uuid": "piapia-bridge@piapia.github.io",
+  "name": "PiaPia bridge",
+  "description": "Lets the PiaPia desktop pet see where your windows and cursor are (read-only), so it can sit on and ride them.",
+  "shell-version": ["45", "46", "47", "48", "49"],
+  "url": "https://github.com/swayanshree07-gif/piapia"
+}

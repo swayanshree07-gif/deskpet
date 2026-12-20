@@ -1,19 +1,22 @@
 extends Node2D
 ## PiaPia: physics + behaviour brain (ported from prototype/index.html).
-## Position is its feet, in window coordinates. Milestone 1: desktop floor, walls, lift/throw/tumble,
-## the everyday panda behaviours, clicks, patting, jumping, chakkar, and the speech pacing rules.
+## Position is its feet, in overlay-window coordinates. It stands on the floor (bottom of the screen)
+## or on the top edge of a real window, rides windows you drag, slips off edges, falls when a window closes.
 
 const Rig := preload("res://scripts/rig.gd")
+const Mood := preload("res://scripts/mood.gd")
 
-signal said(text: String)
-
-var world: Node                    # main.gd: floor_y(), width(), cursor(), speech, particles
+var world: Node                    # main.gd
 var rig: Node2D
-var body: Node2D                   # carries tumble / swing rotation
-var size_px := 210.0               # on-screen width of the panda
+var body: Node2D                   # carries tumble / swing / dance-depth transforms
+var mood: RefCounted
+var size_px := 210.0
+var auto := true
 
-# physics state (same names as the prototype's P)
-var on_ground := false
+# ---- physics (same names as the prototype's P)
+var on := ""                       # "" in the air, "floor", or "win"
+var win_id := -1                   # the window it stands on
+var last_win := Rect2()
 var vel := Vector2.ZERO
 var flip := 1
 var sq := 0.0
@@ -26,11 +29,23 @@ var rot_total := 0.0
 var bounced := false
 var thrown := ""                   # "", "soft", "hard"
 var jumping := false
+var fell_edge := false
+var must_slip := false
 var dizzy_held := false
 var heading_acc := 0.0
 var last_heading := INF
+var after_chakkar := ""
+var hop_pending := false
+var top_move_t := 0.0
+var ride_t := -1e9
+var ride_shake := 0.0
+var resize_t := -1e9
+var resizing := false
+var edge_speed := 0.0
+var arms_up := 0.0
+var depth := 1.0
 
-# behaviour state
+# ---- behaviour
 var state := "fall"
 var st := 0.0
 var st_dur := 0.0
@@ -38,56 +53,112 @@ var t := 0.0
 var walk_target := 0.0
 var clicks := []
 var rub := 0.0
+var rub_last := Vector2.INF
 var grab := Vector2.INF            # grab offset from feet while held; INF = not held
 var down_at := Vector2.INF
 var jump_timer := -1.0
-var after_chakkar := ""
+var pending_next: Callable
+var tantrum_pool := ""
+var leading := false
+var pet_continuing := false
 var last_pet_end := -1e9
 var hurt_t := -1e9
+var hover_t := 0.0
+var twirl_dir := 1.0
+var tw_c := 0.0
+var tw_a := 0.0
+var circ_a := INF
+var circ_t := 0.0
+var circ_acc := 0.0
+var jitter := 0.0
+var last_sign := 0.0
+var shake_cool := 0.0
 var snore_cycle := -1
-var pending_next: Callable
+var kissed := false
+var peeked := false
 
 
 func setup(w: Node) -> void:
 	world = w
+	mood = Mood.new(self)
+	if world.args.has("fast"):
+		mood.speed = "demo"
 	body = Node2D.new()
 	add_child(body)
 	rig = Rig.new()
 	body.add_child(rig)
-	set_size(size_px)
 	position = Vector2(world.width() * .3, -200)
 	rig.set_face("shocked")
 	go("fall")
 
 
-func set_size(px: float) -> void:
-	size_px = px
+func W() -> float:
+	return size_px
+
+
+func H() -> float:
+	return size_px * 420.0 / 400.0
 
 
 func scale_k() -> float:
 	return size_px / 400.0
 
 
-func height_px() -> float:
-	return size_px * 420.0 / 400.0
-
-
 ## Top of the head in window coordinates (where the speech bubble goes).
 func head_top() -> Vector2:
-	return position + Vector2(0, -height_px() * .86)
+	return position + Vector2(0, -H() * .86 * depth)
 
 
 func say(key: String, secs: float = 2.6, vars: Dictionary = {}, force: Variant = null) -> bool:
 	return world.speech.say(key, secs, vars, force)
 
 
-func puff(kind: String, offset: Vector2, life: float = 1.5, text: String = "", size: float = 18, color: Color = Color("#8E7CC3")) -> void:
-	world.particles.spawn(kind, position + offset * scale_k() * 2, life, text, size, color)
+func puff(kind: String, at: Vector2, life: float = 1.5, text: String = "", size: float = 18, color: Color = Color("#8E7CC3")) -> void:
+	world.particles.spawn(kind, at, life, text, size, color)
+
+
+func notes() -> void:
+	for i in 2:
+		puff("text", position + Vector2(randf_range(-40, 50), -H() * .85 - i * 14), 1.4, ["♪", "♫"].pick_random(), 20)
+
+
+# ================================================================ platforms
+
+## Left/right of what it's standing on.
+func platform() -> Vector2:
+	if on == "win":
+		var w: Variant = world.window_by_id(win_id)
+		if w != null:
+			return Vector2(w.rect.position.x, w.rect.end.x)
+	return Vector2(0, world.width())
+
+
+func rnd_target() -> float:
+	var p := platform()
+	return randf_range(p.x + 70, maxf(p.x + 71, p.y - 70))
+
+
+## Can it stand on this window's top edge here? (room above it, and no other window covering the spot)
+func _standable(w: Dictionary, x: float) -> bool:
+	var r: Rect2 = w.rect
+	if r.position.y < H() * .7 or r.size.x < W() * .7:
+		return false
+	for o in world.windows():
+		if o.z > w.z and o.rect.has_point(Vector2(x, r.position.y - 3)):
+			return false
+	return true
+
+
+func _leave_ground() -> void:
+	on = ""
+	win_id = -1
 
 
 # ================================================================ states
 
 func go(s: String, dur: float = 0.0) -> void:
+	if world.args.has("log"):
+		print("%7.2f  %-10s on=%-5s x=%4d y=%4d  %s" % [world.clock, s, on, int(position.x), int(position.y), mood.describe()])
 	state = s
 	st = 0.0
 	st_dur = dur
@@ -96,17 +167,33 @@ func go(s: String, dur: float = 0.0) -> void:
 
 func _on_enter(s: String) -> void:
 	rig.set_bamboo(-1 if s != "eat" else 200)
-	rig.show_stars(s == "dizzy" or s == "chakkar")
 	match s:
 		"idle":
-			rig.set_face("neutral")
+			mood.set_base()
 			st_dur = randf_range(3, 5.5)
 		"walk":
-			rig.set_face("neutral")
+			mood.set_base()
 		"eat":
 			rig.set_face("content")
 			st_dur = 7
-			if randf() < .5: say("eat")
+			if mood.phase == "snack":
+				st_dur = mood.d().snack
+				say("eatChat", 3.4)
+			elif randf() < .6:
+				say("eat")
+		"missing":
+			rig.set_face(["pleading", "puppy", "sniffle"].pick_random())
+			st_dur = 4.5
+			if randf() < .6: say("missing", 3.2)
+		"joy":
+			rig.set_face(["giggle", "wink", "love"].pick_random(), {"fx": []})
+			st_dur = 4
+			walk_target = rnd_target()
+			if randf() < .6: say("joy")
+		"cozy":
+			rig.set_face("content" if randf() < .7 else "love", {"blush": 1, "lidL": .3, "lidR": .3})
+			st_dur = 4
+			if randf() < .55: say("cozy", 3)
 		"sleep":
 			rig.set_face("asleep")
 			st_dur = 9
@@ -126,11 +213,15 @@ func _on_enter(s: String) -> void:
 		"pet":
 			rig.set_face("love")
 			st_dur = 2.4
+			mood.feel({"love": .12, "joy": .08, "sad": -.15, "anger": -.12, "fear": -.1}, "you patted me")
+			if not pet_continuing: say("petAfterHurt" if t - hurt_t < 90 else "pet", 2.6, {}, true)
+			else: say("pet", 2.6, {}, false)
 		"boop":
 			var r := randf()
 			rig.set_face("giggle" if r < .55 else ("wink" if r < .8 else "eyeroll"))
 			st_dur = 1.8 if rig.face_name() == "eyeroll" else 1.2
 			sq = .22
+			mood.feel({"joy": .04})
 			if rig.face_name() == "eyeroll": say("eyeroll")
 			elif randf() < .6: say("boop")
 			if rig.face_name() == "giggle": notes()
@@ -138,20 +229,20 @@ func _on_enter(s: String) -> void:
 			rig.set_face("annoyed")
 			st_dur = 2.6
 			say("annoyed", 2.6)
+			mood.feel({"anger": .15}, "you kept clicking me")
 		"hmph":
 			rig.set_face("hmph")
 			st_dur = 2.4
 			say("hmph")
-		"tantrum":
-			rig.set_face("hmph", {"eyeL": "squint", "eyeR": "squint", "mouth": "wail"})
-			st_dur = 3.6
-			say("tantrum", 3)
 		"held":
 			rig.set_face("shocked")
 			say("held")
 		"fall":
 			if jumping: rig.set_face("giggle", {"fx": ["sparkle"]})
-			elif thrown == "" and not ["shocked", "innocent", "smug"].has(rig.face_name()): rig.set_face("shocked")
+			elif thrown == "" and not rig.face_name() in ["shocked", "innocent", "smug"]: rig.set_face("shocked")
+		"edge":
+			rig.set_face("shocked")
+			st_dur = 1.1
 		"land":
 			st_dur = .5
 		"dizzy":
@@ -169,15 +260,74 @@ func _on_enter(s: String) -> void:
 		"jump":
 			rig.set_face("giggle")
 			st_dur = .14
+		"lead":
+			rig.set_face("giggle")
+		"twirl":
+			rig.set_face("giggle", {"fx": ["sparkle"]})
+			st_dur = 3.4
+			say("wheee~!", 1.5, {}, true)
+		"flee":
+			rig.set_face("shocked", {"fx": ["sweat"]})
+			say("flee", 1.6)
+			mood.feel({"fear": .18}, "the window shrank under me")
+		"grump":
+			rig.set_face("annoyed", {"fx": []})
+			say("grump")
+			mood.feel({"anger": .1}, "you squished my window")
+		"eyeroll":
+			rig.set_face("eyeroll")
+			st_dur = 1.8
 		"laugh":
 			rig.set_face("laugh")
-			st_dur = 2.4
+			st_dur = 2.8
 		"kiss":
 			rig.set_face("kiss")
 			st_dur = 1.6
+			kissed = false
 			say("kiss")
 		"face":
 			st_dur = 3
+		"attention":
+			rig.set_face("pleading" if randf() < .5 else "innocent", {"fx": []})
+			st_dur = 4
+			say("attention")
+			walk_target = clampf(world.cursor().x, 80, world.width() - 80)
+		"tantrum":
+			rig.set_face("hmph", {"eyeL": "squint", "eyeR": "squint", "mouth": "wail"})
+			st_dur = 3.6
+			say(tantrum_pool if tantrum_pool != "" else "tantrum", 3)
+			tantrum_pool = ""
+		"sulk":
+			rig.set_face("hmph")
+			st_dur = 4
+			say("sulk")
+		"sad":
+			rig.set_face("puppy" if randf() < .5 else "gloomy")
+			st_dur = 5
+			say("sad", 3)
+		"cry":
+			rig.set_face("cry")
+			st_dur = 4.5
+			say("cry", 2.6)
+		"reunion":
+			st_dur = 3.2
+			sq = .25
+		"hug":
+			rig.set_face("missyou", {"eye": "open", "mouth": "open"})
+			st_dur = 3
+			say("hug")
+		"hide":
+			rig.set_face("shocked", {"fx": ["sweat"]})
+			st_dur = 3
+			peeked = false
+		"gasp":
+			rig.set_face("shocked")
+			st_dur = 2.2
+			sq = -.2
+		"debugPass":
+			rig.set_face("starstruck")
+			st_dur = 2.6
+			say("pass", 3)
 
 
 func _end() -> void:
@@ -187,14 +337,16 @@ func _end() -> void:
 		pending_next = Callable()
 		f.call()
 		return
-	if randf() < .05:
-		say("love", 2.6)
-		go("kiss")
+	if mood.on_end():
+		return
+	if not auto:
+		go("idle")
+		st_dur = 9e9
 		return
 	_next_behaviour(prev)
 
 
-## Real panda nature: lots of eating, food-coma naps, slow walks. Fewer actions, each clearly visible.
+## Real panda nature: lots of eating, food-coma naps, slow walks.
 func _next_behaviour(prev: String) -> void:
 	if prev == "eat" and randf() < .6:
 		go("sleep")
@@ -202,7 +354,11 @@ func _next_behaviour(prev: String) -> void:
 	if prev == "sleep":
 		go("yawn")
 		return
-	var w := [["walk", 30], ["eat", 28], ["idle", 26], ["sleep", 10], ["mischief", 5], ["royal", 1]]
+	var w: Array
+	match mood.feeling:
+		"sad", "scared": w = [["idle", 40], ["eat", 25], ["sleep", 20], ["walk", 15]]
+		"grumpy": w = [["idle", 35], ["walk", 25], ["eat", 25], ["sleep", 15]]
+		_: w = [["walk", 30], ["eat", 28], ["idle", 26], ["sleep", 10], ["mischief", 5], ["royal", 1]]
 	var total := 0.0
 	for x in w: total += x[1]
 	var r := randf() * total
@@ -215,29 +371,60 @@ func _next_behaviour(prev: String) -> void:
 
 
 func start_walk(x: float = NAN) -> void:
-	walk_target = x if not is_nan(x) else clampf(position.x + randf_range(-320, 320), 80, world.width() - 80)
+	var p := platform()
+	if not is_nan(x):
+		walk_target = x
+	elif on == "win" and randf() < .45:
+		walk_target = p.x - 40 if randf() < .5 else p.y + 40      # wander towards an edge (and maybe slip off)
+	else:
+		walk_target = randf_range(maxf(p.x + 60, position.x - 320), maxf(p.x + 61, minf(p.y - 60, position.x + 320)))
 	go("walk")
 
 
-func notes() -> void:
-	for i in 2:
-		puff("text", Vector2(randf_range(-40, 50), -360), 1.4, ["♪", "♫"].pick_random(), 20, Color("#8E7CC3"))
+## A reaction from terminal mode (only if it's standing somewhere).
+func react(kind: String, key: String, vars: Dictionary = {}, secs: float = 2.8) -> void:
+	if on == "" or state == "held":
+		return
+	if kind == "tantrum":
+		tantrum_pool = key
+		go("tantrum")
+		return
+	if kind == "face":
+		rig.set_face(vars.get("face", "smug"))
+		go("face")
+		say(key, secs, vars)
+		return
+	go(kind)
+	say(key, secs, vars)
 
 
 # ================================================================ input (from main.gd)
+
+func contains(p: Vector2) -> bool:
+	return Geometry2D.is_point_in_polygon(p, rig.hit_polygon())
+
 
 func pointer_down(p: Vector2) -> void:
 	down_at = p
 
 
-func pointer_move(p: Vector2, buttons: int, ptr_vel: Vector2) -> void:
+func pointer_move(p: Vector2, pressed: bool, v: Vector2) -> void:
+	# shaking the pointer around it -> eye roll
+	var sgn := signf(v.x)
+	if sgn != 0 and sgn != last_sign and absf(v.x) > 900 and p.distance_to(position) < 320:
+		jitter += 1
+	if sgn != 0: last_sign = sgn
+	# pressed on it and dragged (any speed) = pick it up
 	if down_at != Vector2.INF and grab == Vector2.INF and p.distance_to(down_at) > 6:
+		leading = false
 		_start_hold(p)
+	# follow mode: zooming away too fast breaks it off
+	if leading and state == "lead" and st > .4 and v.length() > 2200:
+		end_lead("tooFast")
 	if grab != Vector2.INF:
 		position = p - grab
-		# swinging it round and round (smooth turning of the drag path) -> chakkar
-		if ptr_vel.length() > 250:
-			var h := ptr_vel.angle()
+		if v.length() > 250:                              # swinging it round and round -> chakkar
+			var h := v.angle()
 			if last_heading != INF:
 				var d := wrapf(h - last_heading, -PI, PI)
 				if absf(d) < 1.2: heading_acc += d
@@ -246,25 +433,83 @@ func pointer_move(p: Vector2, buttons: int, ptr_vel: Vector2) -> void:
 			dizzy_held = true
 			rig.set_face("dizzy", {"fx": []})
 			say("chakkar", 2.6)
+			mood.feel({"joy": .03}, "you spun me around")
 		return
-	if buttons == 0:
-		# rubbing / circling on its head = patting
-		var sp: Vector2 = rig.to_svg(p)
-		if sp.y < 230 and ptr_vel.length() < 3000:
-			rub += ptr_vel.length() * get_process_delta_time()
-		if rub > 420 and not ["pet", "held", "fall"].has(state):
-			rub = 0
-			var cont := t - last_pet_end < 3
+	if pressed:
+		return
+	_track_circle(p)
+	# rubbing / circling on its head = patting
+	if contains(p) and p.y < position.y - H() * .45:
+		if rub_last != Vector2.INF:
+			var d := p - rub_last
+			if absf(d.x) + absf(d.y) < 80:
+				rub += absf(d.x) + absf(d.y) * .8
+		rub_last = p
+	else:
+		rub_last = Vector2.INF
+	if rub > 420 and not state in ["pet", "held", "fall", "lead"]:
+		rub = 0
+		pet_continuing = t - last_pet_end < 3
+		if not mood.attend():
 			go("pet")
-			say("petAfterHurt" if t - hurt_t < 90 else "pet", 2.6, {}, null if cont else true)
 
 
-func pointer_up(p: Vector2, ptr_vel: Vector2) -> void:
+func pointer_up(p: Vector2, v: Vector2) -> void:
 	if grab != Vector2.INF:
-		_release(ptr_vel)
+		_release(v)
 	elif down_at != Vector2.INF:
-		_click(p)
+		_click(down_at)
 	down_at = Vector2.INF
+
+
+func double_click() -> void:
+	jump_timer = -1
+	if on != "" and grab == Vector2.INF and not leading and not state in ["fall", "held"]:
+		leading = true
+		mood.attend(true)
+		go("lead")
+		say("leadStart")
+		mood.feel({"joy": .1, "love": .05})
+
+
+func end_lead(why: String = "") -> void:
+	leading = false
+	if on != "" and state == "lead":
+		go("idle")
+		rig.set_face("pleading" if why == "tooFast" else "giggle")
+		say("wait for meee~ too fast!" if why == "tooFast" else "leadEnd", 2.4, {}, true)
+
+
+## Circling the pointer round its belly/legs: one full circle = a happy dance round and round.
+func _track_circle(p: Vector2) -> void:
+	var now: float = world.clock
+	if on == "" or state in ["held", "fall", "lead", "twirl", "chakkar"]:
+		circ_a = INF
+		circ_acc = 0
+		return
+	var c := position + Vector2(0, -H() * .2)
+	var d := p - c
+	var r := d.length()
+	if r < W() * .08 or r > W() * .8 or p.y < position.y - H() * .52:
+		if now - circ_t > .8:
+			circ_a = INF
+			circ_acc = 0
+		return
+	var a := d.angle()
+	if circ_a != INF and now - circ_t < .8:
+		var da := wrapf(a - circ_a, -PI, PI)
+		if signf(da) != 0 and signf(da) != signf(circ_acc) and absf(circ_acc) > 1:
+			circ_acc *= .5
+		circ_acc += da
+	else:
+		circ_acc = 0
+	circ_a = a
+	circ_t = now
+	if absf(circ_acc) >= 1.75 * PI:
+		twirl_dir = signf(circ_acc)
+		circ_acc = 0
+		if state == "sleep": say("mmh?! ...was i dancing?", 2, {}, true)
+		go("twirl")
 
 
 func _start_hold(p: Vector2) -> void:
@@ -273,23 +518,44 @@ func _start_hold(p: Vector2) -> void:
 	heading_acc = 0
 	last_heading = INF
 	dizzy_held = false
-	on_ground = false
+	_leave_ground()
 	vel = Vector2.ZERO
+	mood.attend(true)
 	go("held")
 
 
-func _release(ptr_vel: Vector2) -> void:
+func _release(v: Vector2) -> void:
 	grab = Vector2.INF
-	vel = ptr_vel.clamp(Vector2(-2600, -2600), Vector2(2600, 2600))
+	vel = v.clamp(Vector2(-2600, -2600), Vector2(2600, 2600))
 	swing = 0
 	var spd := vel.length()
 	thrown = "hard" if spd > 900 else ("soft" if spd > 450 else "")
 	jumping = false
+	# set down gently with its feet a bit "inside" a window's top edge -> it sits on the window
+	if thrown == "":
+		for w in world.windows_top_first():
+			var r: Rect2 = w.rect
+			if position.x > r.position.x + 6 and position.x < r.end.x - 6 and position.y >= r.position.y \
+					and position.y < r.position.y + H() * .45 and _standable(w, position.x):
+				position.y = r.position.y
+				on = "win"
+				win_id = w.id
+				last_win = r
+				vel = Vector2.ZERO
+				spin = 0
+				rot_total = 0
+				sq = .18
+				go("land")
+				rig.set_face("content", {"mouth": "w"})
+				return
+			if r.has_point(position):
+				break
 	spin = clampf(vel.x * .5 + (randf() - .5) * spd * .35, -1400, 1400) if thrown != "" else 0.0
 	rot_total = 0
 	if thrown == "hard":
 		say("thrown", 1.2)
 		rig.set_face("shocked")
+		mood.feel({"fear": .25, "sad": .2, "anger": .1}, "you threw me")
 	go("fall")
 
 
@@ -297,7 +563,7 @@ func _click(p: Vector2) -> void:
 	var now := t
 	clicks = clicks.filter(func(c): return now - c < 2.0)
 	clicks.append(now)
-	if state == "sleep":
+	if state == "sleep" and mood.phase == "" and mood.stage < 4:
 		say("wake")
 		go("hmph")
 		return
@@ -309,9 +575,17 @@ func _click(p: Vector2) -> void:
 		sq = .18
 		if state != "annoyed": go("annoyed")
 		return
-	var sp: Vector2 = rig.to_svg(p)
-	if sp.y > 365 and on_ground and not ["jump", "fall", "chakkar"].has(state):
-		jump_timer = .3              # tapped its feet -> hop! (waits a moment: a double-click means something else)
+	if mood.attend():
+		return
+	if leading:
+		end_lead()
+		return
+	if p.y > position.y - H() * .17 and on != "" and not state in ["jump", "fall", "chakkar"]:
+		jump_timer = .3              # tapped its feet -> hop! (waits a moment: a double-click means "follow me")
+		return
+	if state == "hug":
+		say("hug")
+		go("pet")
 		return
 	go("boop")
 
@@ -322,21 +596,36 @@ func tick(dt: float) -> void:
 	t += dt
 	st += dt
 	rub = maxf(0, rub - dt * 180)
+	jitter = maxf(0, jitter - dt * 2.5)
+	shake_cool -= dt
 	if jump_timer > 0:
 		jump_timer -= dt
-		if jump_timer <= 0 and on_ground and grab == Vector2.INF:
+		if jump_timer <= 0 and on != "" and grab == Vector2.INF and not leading:
 			go("jump")
+	if jitter > 6 and shake_cool < 0 and on != "" and state in ["idle", "walk", "face"]:
+		jitter = 0
+		shake_cool = 8
+		say("shake")
+		go("eyeroll")
+	var present: bool = world.clock - world.last_activity < (600.0 if mood.speed == "demo" else 300.0)
+	mood.tick(dt, present)
+	# cursor resting near a happy PiaPia -> it asks for a hug
+	var cur: Vector2 = world.cursor()
+	if cur.distance_to(position + Vector2(0, -H() * .5)) < W() * .9 and down_at == Vector2.INF: hover_t += dt
+	else: hover_t = 0
+	if hover_t > 60 and mood.stage == 0 and mood.phase == "" and on != "" and state == "idle":
+		hover_t = 0
+		go("hug")
+	if leading and state != "lead":
+		leading = false
 	_physics(dt)
 	_pose(dt)
 
 
 func _physics(dt: float) -> void:
 	var fy: float = world.floor_y()
-	var cur: Vector2 = world.cursor()
-	var ptr_vel: Vector2 = world.pointer_velocity()
-
 	if state == "held":
-		var target := clampf(-ptr_vel.x * .022, -38, 38)
+		var target := clampf(-world.pointer_velocity().x * .022, -38, 38)
 		swingv += ((target - swing) * 60 - swingv * 7) * dt
 		swing += swingv * dt
 		if not dizzy_held:
@@ -347,125 +636,86 @@ func _physics(dt: float) -> void:
 		return
 	swing = lerpf(swing, 0, dt * 10)
 
-	if not on_ground:
+	if on == "" or state == "fall":
 		if state != "fall" and state != "jump": go("fall")
 		if state == "fall":
-			var py := position.y
-			vel.y += 2400 * dt
-			position += vel * dt
-			if spin != 0:
-				rot += spin * dt
-				rot_total += absf(spin * dt)
-				spin *= 1 - dt * .25
-			sq = lerpf(sq, -clampf(absf(vel.y) / 7000, 0, .14), dt * 12)
-			var half := size_px * .26
-			if position.x < half:
-				position.x = half
-				_wall_hit()
-			if position.x > world.width() - half:
-				position.x = world.width() - half
-				_wall_hit()
-			if position.y - height_px() < 0 and vel.y < 0: vel.y *= -.3
-			if position.y >= fy:
-				position.y = fy
-				if vel.y > 1100 and not bounced:
-					vel.y = -vel.y * .28
-					vel.x *= .5
-					bounced = true
-					sq = .3
-					spin *= -.6
-					return
-				_land(vel.y)
+			_fly(dt, fy)
 		return
 
-	position.y = fy
-	if on_ground and rot != 0:
+	if on == "win":
+		if not _ride(dt):
+			return
+	else:
+		position.y = fy
+	if rot != 0:
 		rot = lerpf(rot, 0, minf(1, dt * 14))
 		if absf(rot) < .5: rot = 0
-
-	match state:
-		"walk":
-			var dir := signf(walk_target - position.x)
-			if dir == 0: dir = 1
-			flip = int(dir)
-			position.x += dir * 72 * dt
-			if randf() < dt * .9: puff("text", Vector2(-dir * 60, -20), 1.1, "pia", 13, Color("#B79FC9"))
-			if absf(walk_target - position.x) < 4: go("idle")
-		"jump":
-			sq = .25
-			if st > st_dur:
-				on_ground = false
-				jumping = true
-				vel = Vector2(randf_range(-60, 60), -880)
-				sq = -.15
-				say("jumpHappy", 1.2)
-				go("fall")
-		"eat":
-			if randf() < dt * 1.6: puff("leaf", Vector2(randf_range(-20, 30), -230), 1.3)
-			rig.set_bamboo(200 + minf(70, st * 10))
-			if st > st_dur: _end()
-		"sleep":
-			var cyc := int(t / 3.0)
-			if cyc != snore_cycle:
-				snore_cycle = cyc
-				var big := cyc % 3 == 2
-				puff("text", Vector2(60, -380), 2.2, "*snore~*" if big else "Zzz", 16 if big else 26, Color("#9A8CC0"))
-			if st > st_dur: _end()
-		"pet":
-			if randf() < dt * 5: puff("heart", Vector2(randf_range(-110, 110), -randf_range(320, 400)), 1.5, "", randf_range(14, 26))
-			if st > st_dur:
-				last_pet_end = t
-				_end()
-		"chakkar":
-			position.x += sin(st * 3.2) * 38 * dt
-			if st > st_dur:
-				sq = .3
-				if after_chakkar == "hurt":
-					after_chakkar = ""
-					go("hurt")
-					say("hurt", 3.2)
-				else:
-					go("laugh")
-					rig.set_face("laugh", {"brows": "confused", "fx": ["q"]})
-					say("chakkarSit", 2.6)
-		"hurt":
-			if randf() < dt * .5: puff("text", Vector2(randf_range(-80, 80), -400), 1.3, ["*sniff*", "..."].pick_random(), 14)
-			if st > st_dur: _end()
-		_:
-			if st_dur > 0 and st > st_dur: _end()
-
-	# eyes follow your cursor (gently), unless the face says otherwise
-	var eye := position + Vector2(0, -height_px() * .52)
-	var d := cur - eye
-	var k := minf(1, d.length() / 160) * 5.5
-	rig.look = d.normalized() * k * Vector2(flip, 1) if d.length() > 1 else Vector2.ZERO
+	_update_state(dt)
 
 
-func _wall_hit() -> void:
-	if absf(vel.x) > 650:
-		say("wall", 1.8)
-		rig.set_face("shocked")
-		sq = -.3
-		spin = spin * -.7 + vel.y * .3
-	vel.x *= -.35
-
-
-func _land(impact: float) -> void:
+func _fly(dt: float, fy: float) -> void:
+	var py := position.y
+	vel.y += 2400 * dt
+	position += vel * dt
+	if spin != 0:
+		rot += spin * dt
+		rot_total += absf(spin * dt)
+		spin *= 1 - dt * .25
+	sq = lerpf(sq, -clampf(absf(vel.y) / 7000, 0, .14), dt * 12)
+	var half := W() * .26
+	if position.x < half:
+		position.x = half
+		_wall_hit()
+	if position.x > world.width() - half:
+		position.x = world.width() - half
+		_wall_hit()
+	if position.y - H() < 0 and vel.y < 0: vel.y *= -.3
+	var land := ""
+	var land_y := 0.0
+	var land_id := -1
+	if vel.y > 0:
+		for w in world.windows_top_first():
+			var r: Rect2 = w.rect
+			if position.x > r.position.x + 6 and position.x < r.end.x - 6 and py <= r.position.y + 1 \
+					and position.y >= r.position.y and _standable(w, position.x):
+				land = "win"
+				land_y = r.position.y
+				land_id = w.id
+				last_win = r
+				break
+	if land == "" and position.y >= fy:
+		land = "floor"
+		land_y = fy
+	if land == "":
+		return
+	position.y = land_y
+	if vel.y > 1100 and not bounced:
+		vel.y = -vel.y * .28
+		vel.x *= .5
+		bounced = true
+		sq = .3
+		spin *= -.6
+		return
+	var impact := vel.y
 	bounced = false
-	on_ground = true
+	on = land
+	win_id = land_id
 	vel = Vector2.ZERO
 	sq = clampf(impact / 3200, .06, .34)
 	var was_thrown := thrown
 	var jumped := jumping
+	var fell := fell_edge
 	thrown = ""
 	jumping = false
-	var spun := rot_total > 420 or dizzy_held
+	fell_edge = false
+	var spun := rot_total > 420 or dizzy_held                # tumbled / swung around -> chakkar
 	rot_total = 0
 	spin = 0
 	dizzy_held = false
 	rot = wrapf(rot, -180, 180)
 	if spun:
 		after_chakkar = "hurt" if was_thrown == "hard" else ""
+		if was_thrown == "hard": mood.feel({"sad": .15}, "you threw me")
 		go("chakkar")
 	elif jumped:
 		go("land")
@@ -478,14 +728,305 @@ func _land(impact: float) -> void:
 		else:
 			go("hurt")
 			say("hurt", 3.2)
+		mood.feel({"sad": .2}, "you threw me")
 	elif was_thrown == "soft":
 		go("land")
 		rig.set_face("hmph")
 		say("hurtGentle")
+		mood.feel({"anger": .05})
 	elif impact > 1500:
 		go("dizzy")
 	else:
 		go("land")
+		if fell:
+			rig.set_face("shocked", {"fx": ["sweat"]})
+			say("fellEdge")
+			mood.feel({"fear": .15}, "i fell off a window")
+
+
+## Standing on a real window: ride it when it moves, react when it's resized, fall when it's gone.
+## Returns false if it left the window this frame.
+func _ride(dt: float) -> bool:
+	var w: Variant = world.window_by_id(win_id)
+	if w == null:                                              # closed / minimised / another workspace
+		_leave_ground()
+		rig.set_face("shocked")
+		go("fall")
+		return false
+	var r: Rect2 = w.rect
+	var prev := last_win if last_win.size != Vector2.ZERO else r
+	var now: float = world.clock
+	var moved := r.size == prev.size and r.position != prev.position
+	if moved:
+		var d := r.position - prev.position
+		position += d
+		ride_shake += absf(d.x) + absf(d.y)
+		if now - ride_t > .6 and state != "held":
+			mood.attend(true)
+			say("ride", 1.4)
+			rig.set_face("giggle")
+		ride_t = now
+	elif ride_t > 0 and now - ride_t > .5:
+		if ride_shake > 5000: go("dizzy")
+		ride_shake = 0
+		ride_t = -1e9
+	var resized := r.size != prev.size
+	if resized:
+		resize_t = now
+		edge_speed = maxf(absf(r.position.x - prev.position.x), absf(r.end.x - prev.end.x)) / maxf(dt, 1.0 / 120)
+	resizing = now - resize_t < .35
+	if resized and absf(r.position.y - prev.position.y) > .5:  # window height changed under it
+		if r.position.y < position.y:                          # top rising: carried up, hops when it stops
+			position.y = r.position.y
+			top_move_t = t
+			if not hop_pending:
+				hop_pending = true
+				rig.set_face("shocked", {"fx": ["excl"]})
+		else:                                                  # top dropping: hop down after it
+			_leave_ground()
+			jumping = true
+			vel.y = -220
+			say("hopDown")
+			go("fall")
+			last_win = r
+			return false
+	elif absf(position.y - r.position.y) > 2:
+		position.y = r.position.y
+	last_win = r
+	if hop_pending and t - top_move_t > .2:
+		hop_pending = false
+		_leave_ground()
+		jumping = true
+		vel.y = -420
+		sq = .25
+		say("boing")
+		go("fall")
+		return false
+	var half := W() * .26
+	if resizing and (position.x < r.position.x + half or position.x > r.end.x - half) and not state in ["flee", "grump", "held"]:
+		go("flee" if edge_speed > 500 else "grump")
+	var off := position.x < r.position.x - 4 or position.x > r.end.x + 4
+	if off and not (state == "flee" and st < .35) and state != "edge":
+		_leave_ground()
+		fell_edge = true
+		go("fall")
+		return false
+	return true
+
+
+func _update_state(dt: float) -> void:
+	var cur: Vector2 = world.cursor()
+	match state:
+		"walk":
+			var dir := signf(walk_target - position.x)
+			if dir == 0: dir = 1
+			flip = int(dir)
+			position.x += dir * 72 * dt
+			if randf() < dt * .9: puff("text", position + Vector2(-dir * 30, -12), 1.1, "pia", 13, Color("#B79FC9"))
+			var p := platform()
+			if on == "win" and (position.x < p.x + 8 or position.x > p.y - 8):
+				go("edge")
+			elif absf(walk_target - position.x) < 4:
+				go("idle")
+		"flee", "grump":
+			var w: Variant = world.window_by_id(win_id)
+			if w == null: return
+			var r: Rect2 = w.rect
+			var half := W() * .26
+			var safe_x := clampf(position.x, r.position.x + half + 6, maxf(r.position.x + half + 6, r.end.x - half - 6))
+			var dir := signf(safe_x - position.x)
+			var gap := absf(safe_x - position.x)
+			var spd := clampf(gap * 9, 380, 1400) if state == "flee" else clampf(gap * 4, 80, 320)
+			if dir != 0:
+				flip = int(dir)
+				position.x += dir * minf(spd * dt, gap)
+			if not resizing and dir == 0 and st > .4:
+				if state == "flee":
+					rig.set_face("shocked", {"fx": ["sweat"]})
+					say("fleeSafe")
+				go("idle")
+			if resizing and dir == 0: st = minf(st, .3)
+		"lead":
+			if world.clock - world.last_pointer_move > 8:
+				end_lead()
+				return
+			var p := platform()
+			var tx := clampf(cur.x, W() * .3, world.width() - W() * .3)
+			var dx := tx - position.x
+			if on == "win" and (position.x < p.x + 8 or position.x > p.y - 8) and absf(dx) > 30:
+				leading = false
+				must_slip = true
+				go("edge")
+				st_dur = .7
+				return
+			if absf(dx) > 10:
+				flip = int(signf(dx))
+				position.x += signf(dx) * minf(absf(dx) * 3, 170) * dt
+			if randf() < dt * .6: puff("text", position + Vector2(randf_range(-30, 30), -H() * .9), 1.3, ["♪", "♫"].pick_random(), 20)
+		"twirl":
+			var R := W() * .55
+			var p := platform()
+			if st < dt * 1.5:
+				tw_c = clampf(position.x, p.x + R + W() * .3, maxf(p.x + R + W() * .3, p.y - R - W() * .3))
+			var pr := clampf(st / st_dur, 0, 1)
+			var e := 2 * pr * pr if pr < .5 else 1 - pow(-2 * pr + 2, 2) / 2
+			tw_a = e * TAU * 2 * twirl_dir                            # two laps round a little circle
+			var nx := tw_c + R * sin(tw_a)
+			if absf(nx - position.x) > .2: flip = int(signf(nx - position.x))
+			position.x = nx
+			if st > st_dur:
+				tw_a = 0
+				rig.set_face("giggle")
+				notes()
+				say("twirlHappy")
+				mood.feel({"joy": .12})
+				go("land")
+				st_dur = 1.2
+				return
+			if randf() < dt * 7:
+				var at := position + Vector2(randf_range(-W() * .45, W() * .45), -H() * randf_range(.3, .95))
+				if randf() < .5: puff("heart", at, 1.3, "", randf_range(12, 20))
+				else: puff("text", at, 1.3, ["♪", "♫", "✦"].pick_random(), 20)
+		"chakkar":
+			position.x += sin(st * 3.2) * 38 * dt
+			if st > st_dur:
+				sq = .3
+				if after_chakkar == "hurt":
+					after_chakkar = ""
+					go("hurt")
+					say("hurt", 3.2)
+				else:
+					go("laugh")
+					rig.set_face("laugh", {"brows": "confused", "fx": ["q"]})
+					say("chakkarSit", 2.6)
+					st_dur = 2.4
+		"hurt":
+			if randf() < dt * .5: puff("text", position + Vector2(randf_range(-40, 40), -H() * .95), 1.3, ["*sniff*", "..."].pick_random(), 14)
+			if st > st_dur: _end()
+		"edge":
+			if st > st_dur:
+				if not must_slip and randf() < .35:
+					say("edgeBack", 1.6)
+					rig.set_face("smug")
+					var p := platform()
+					start_walk(position.x + 140 if position.x < (p.x + p.y) / 2 else position.x - 140)
+				else:
+					must_slip = false
+					say("edgeFall", 1.4)
+					_leave_ground()
+					fell_edge = true
+					vel = Vector2(flip * 120, -120)
+					position.x += flip * 10
+					go("fall")
+		"jump":
+			sq = .25
+			if st > st_dur:
+				_leave_ground()
+				jumping = true
+				vel = Vector2(randf_range(-60, 60), -880)
+				sq = -.15
+				say("jumpHappy", 1.2)
+				go("fall")
+		"eat":
+			if mood.phase == "snack" and st > 3 and randf() < dt * .28: say("eatChat", 3.4)
+			if randf() < dt * 1.6: puff("leaf", position + Vector2(randf_range(-20, 30), -H() * .6), 1.3)
+			rig.set_bamboo(200 + minf(70, st * 10))
+			if st > st_dur: _end()
+		"sleep":
+			var cyc := int(t / 3.0)
+			if cyc != snore_cycle:
+				snore_cycle = cyc
+				var big := cyc % 3 == 2
+				puff("text", position + Vector2(W() * .12, -H() * .95), 2.2, "*snore~*" if big else "Zzz", 16 if big else 26, Color("#9A8CC0"))
+			if st > st_dur: _end()
+		"pet":
+			if randf() < dt * 5: puff("heart", position + Vector2(randf_range(-W() * .3, W() * .3), -H() * randf_range(.8, 1)), 1.5, "", randf_range(14, 26))
+			if st > st_dur:
+				last_pet_end = t
+				_end()
+		"attention":
+			var dir := signf(walk_target - position.x)
+			if absf(walk_target - position.x) > 60:
+				flip = int(dir) if dir != 0 else flip
+				position.x += dir * 95 * dt
+			if st > st_dur: _end()
+		"tantrum":
+			if randf() < dt * 3: puff("text", position + Vector2(randf_range(-60, 60), -H() * randf_range(.6, .9)), 1.2, ["hmph!", "stomp!", "😤"].pick_random(), 16, Color("#E0506A"))
+			if st > st_dur: _end()
+		"cry":
+			if randf() < dt * 9: puff("tear", position + Vector2((-1 if randf() < .5 else 1) * W() * .22, -H() * .55), .9)
+			if randf() < dt * .5: puff("text", position + Vector2(randf_range(-50, 50), -H() * .95), 1.2, ["*sniff*", "*hic*", "waah"].pick_random(), 14)
+			if st > st_dur: _end()
+		"reunion":
+			var from: int = mood.reunion_from
+			if from >= 3 and st > 1.1 and rig.face_name() == "sniffle":
+				rig.set_face("missyou")
+				say("reunion4", 2.4)
+			if from == 2 and st > 1.4 and rig.face_name() == "hmph": rig.set_face("giggle")
+			if st > .9 and randf() < dt * 9: puff("heart", position + Vector2(randf_range(-W() * .4, W() * .4), -H() * randf_range(.7, 1.05)), 1.5, "", randf_range(16, 30))
+			if st > 1.1 and st < 1.15 + dt and from >= 3 and on != "":
+				_leave_ground()
+				jumping = true
+				vel.y = -560
+				sq = -.15
+			if st > st_dur: _end()
+		"kiss":
+			if st > .7 and not kissed:
+				kissed = true
+				world.particles.spawn_to(position + Vector2(10, -H() * .6), cur, .9)
+			if st > st_dur: _end()
+		"laugh":
+			if randf() < dt * 4: puff("text", position + Vector2(randf_range(-W() * .4, W() * .4), -H() * randf_range(.7, 1)), 1.2, ["HAHA", "PFFT", "lol", "hehe", "😂"].pick_random(), 16)
+			if st > st_dur: _end()
+		"hide":
+			if st > 1.8 and not peeked:
+				peeked = true
+				say("dangerAfter", 2.2)
+			if st > st_dur: _end()
+		"joy":
+			var dir := signf(walk_target - position.x)
+			if dir == 0: dir = 1
+			flip = int(dir)
+			position.x += dir * 105 * dt
+			if absf(walk_target - position.x) < 6: walk_target = rnd_target()
+			if randf() < dt * 1.2:
+				var at := position + Vector2(randf_range(-40, 40), -H() * randf_range(.8, 1))
+				if randf() < .5: puff("text", at, 1.4, ["♪", "♫"].pick_random(), 20)
+				else: puff("heart", at, 1.4, "", randf_range(12, 20))
+			if st > st_dur: _end()
+		"missing":
+			if randf() < dt * .4: puff("text", position + Vector2(randf_range(-40, 40), -H() * .95), 1.3, ["...", "*sigh*", "💭"].pick_random(), 14)
+			if st > st_dur: _end()
+		"cozy", "hug":
+			if randf() < dt * (.9 if state == "cozy" else 2): puff("heart", position + Vector2(randf_range(-40, 40), -H() * randf_range(.85, 1)), 1.5, "", randf_range(10, 18))
+			if st > st_dur: _end()
+		"debugPass":
+			if st > .3 and st < .3 + dt * 1.5 and on != "":
+				_leave_ground()
+				jumping = true
+				vel.y = -700
+				sq = -.15
+			if st > st_dur: _end()
+		"idle":
+			if randf() < dt * .05: say("idle", 2.6)
+			if st > st_dur: _end()
+		_:
+			if st_dur > 0 and st > st_dur: _end()
+
+	# eyes follow your cursor (gently), unless the face says otherwise
+	var eye := position + Vector2(0, -H() * .52)
+	var dv := cur - eye
+	var k := minf(1, dv.length() / 160) * 5.5
+	rig.look = dv.normalized() * k * Vector2(flip, 1) if dv.length() > 1 else Vector2.ZERO
+
+
+func _wall_hit() -> void:
+	if absf(vel.x) > 650:
+		say("wall", 1.8)
+		rig.set_face("shocked")
+		sq = -.3
+		spin = spin * -.7 + vel.y * .3
+	vel.x *= -.35
 
 
 # ================================================================ pose
@@ -494,14 +1035,21 @@ func _pose(dt: float) -> void:
 	if state != "fall":
 		sqv += (-sq * 260 - sqv * 14) * dt
 		sq += sqv * dt
+	var cur: Vector2 = world.cursor()
 	var p := {"rock": 0.0, "bob": 0.0, "legL": [0.0, 0.0, 0.0], "legR": [0.0, 0.0, 0.0], "armL": 0.0, "armR": 0.0,
 		"headR": 0.0, "headY": 0.0, "earL": sin(t * 1.3) * 2, "earR": -sin(t * 1.1) * 2, "breathe": sin(t * 2.2) * .012}
+	var sitting := ["eat", "hurt", "sad", "missing"].has(state)
+	if sitting:
+		p.bob = 10; p.legL = [-14, -10, -24]; p.legR = [14, -10, 24]
 	match state:
 		"walk":
 			var s := sin(t * 9.5)
 			p.rock = s * 6; p.bob = -absf(s) * 5; p.headR = -s * 2.5
 			p.legL = [0, -maxf(0, s) * 9, -s * 4]; p.legR = [0, -maxf(0, -s) * 9, -s * 4]
 			p.armL = s * 14; p.armR = s * 14; p.earL = s * 6; p.earR = s * 6
+		"edge":
+			var f := sin(t * 22)
+			p.rock = flip * (8 + f * 5); p.armL = 80 + f * 22; p.armR = -80 + f * 22; p.headR = flip * 6
 		"fall":
 			if jumping:
 				p.armL = 140 + sin(t * 10) * 8; p.armR = -140 - sin(t * 10) * 8
@@ -515,11 +1063,9 @@ func _pose(dt: float) -> void:
 			p.earL = -8; p.earR = 8
 			if dizzy_held:
 				p.headR = sin(t * 4) * 10
-				rig.show_stars(true)
 				rig.place_stars(t)
 		"eat":
 			var chomp := fmod(t * 2.6, 1.0) < .5
-			p.bob = 10; p.legL = [-14, -10, -24]; p.legR = [14, -10, 24]
 			p.armL = -118 + (4 if chomp else -2); p.armR = 118 + (-4 if chomp else 2)
 			p.headR = 3 if chomp else -1; p.headY = 3 if chomp else 0
 			rig.face.mouth = "chomp" if chomp else "w"
@@ -529,6 +1075,34 @@ func _pose(dt: float) -> void:
 			p.bob = 12; p.legL = [-14, -12, -24]; p.legR = [14, -12, 24]; p.headR = 7 + b * 2.5; p.headY = 10 + b * 3
 			p.armL = -18; p.armR = 18; p.breathe = b * .035; p.earL = 0; p.earR = 0
 			rig.face.mouth = "o" if ph < .45 else "w"
+		"hurt":
+			var s := sin(t * 7)
+			p.armR = -150 + s * 12; p.armL = -12; p.headR = 6; p.headY = 6; p.earL = 20; p.earR = -20
+		"lead":
+			var moving := absf(cur.x - position.x) > 12
+			var s := sin(t * 10)
+			p.armR = -155 + s * 6; p.armL = s * 14 if moving else 10.0; p.rock = s * 5 if moving else 0.0
+			p.bob = -absf(s) * 5 if moving else 0.0; p.headR = -4
+			if moving:
+				p.legL = [0, -maxf(0, s) * 9, 0]; p.legR = [0, -maxf(0, -s) * 9, 0]
+		"twirl":
+			var hop := absf(sin(st * 9))
+			p.armL = 165 + sin(t * 8) * 14; p.armR = -165 + sin(t * 8) * 14; p.earL = 14; p.earR = -14; p.bob = -hop * 10
+			p.legL = [0, -hop * 10, -8]; p.legR = [0, -hop * 10, 8]
+		"chakkar":
+			var a := t * 4.2
+			p.rock = sin(a) * 10; p.headR = sin(a + 1.4) * 12; p.headY = cos(a) * 5
+			p.armL = 35 + sin(a * 1.3) * 25; p.armR = -35 + cos(a * 1.1) * 25; p.earL = sin(a) * 12; p.earR = cos(a) * 12
+			p.legL = [sin(a) * 6, -maxf(0, sin(st * 3.2)) * 8, 0]; p.legR = [sin(a) * 6, -maxf(0, -sin(st * 3.2)) * 8, 0]
+			rig.place_stars(t)
+		"flee":
+			var s := sin(t * 24)
+			p.rock = flip * 9; p.bob = -absf(s) * 7; p.legL = [0, -maxf(0, s) * 14, -s * 10]; p.legR = [0, -maxf(0, -s) * 14, -s * 10]
+			p.armL = 120 + s * 30; p.armR = -120 + s * 30; p.earL = -18; p.earR = 18
+		"grump":
+			var s := sin(t * 8)
+			p.rock = s * 3; p.bob = -absf(s) * 3; p.legL = [0, -maxf(0, s) * 15, 0]; p.legR = [0, -maxf(0, -s) * 15, 0]
+			p.armL = -55; p.armR = 55; p.headR = -5; p.earL = -8; p.earR = 8
 		"yawn":
 			var y := sin(minf(st / 1.6, 1) * PI)
 			p.bob = 6; p.armL = 90 * y; p.armR = -90 * y; p.headR = -6 * y; p.breathe = .04 * y
@@ -547,58 +1121,92 @@ func _pose(dt: float) -> void:
 		"annoyed", "hmph":
 			p.headR = 0.0 if state == "hmph" else -4.0; p.armL = -55; p.armR = 55; p.earL = -6; p.earR = 6
 			if state == "annoyed": p.rock = sin(t * 40) * 1.2
-		"tantrum":
-			var s := sin(t * 16)
-			p.legL = [0, -maxf(0, s) * 18, 0]; p.legR = [0, -maxf(0, -s) * 18, 0]; p.bob = -absf(s) * 3
-			p.armL = 60 + sin(t * 20) * 50; p.armR = -60 - sin(t * 20 + 1) * 50; p.headR = sin(t * 13) * 7; p.rock = s * 3
-			p.earL = -12; p.earR = 12
 		"dizzy":
 			p.rock = sin(t * 5) * 7; p.headR = sin(t * 5 + 1) * 8
 			rig.place_stars(t, 200, 50, 100, 18, 4.5)
-		"chakkar":
-			var a := t * 4.2
-			p.rock = sin(a) * 10; p.headR = sin(a + 1.4) * 12; p.headY = cos(a) * 5
-			p.armL = 35 + sin(a * 1.3) * 25; p.armR = -35 + cos(a * 1.1) * 25; p.earL = sin(a) * 12; p.earR = cos(a) * 12
-			p.legL = [sin(a) * 6, -maxf(0, sin(st * 3.2)) * 8, 0]; p.legR = [sin(a) * 6, -maxf(0, -sin(st * 3.2)) * 8, 0]
-			rig.place_stars(t)
-		"hurt":
-			var s := sin(t * 7)
-			p.bob = 10; p.legL = [-14, -10, -24]; p.legR = [14, -10, 24]; p.armR = -150 + s * 12; p.armL = -12
-			p.headR = 6; p.headY = 6; p.earL = 20; p.earR = -20
-		"jump":
+		"debugPass", "jump":
 			p.armL = 110 + sin(t * 20) * 15; p.armR = -110 - sin(t * 20) * 15
-		"kiss":
-			var k := clampf(st / .6, 0, 1)
-			p.armR = -150 * k if st < .7 else -150 + (st - .7) * 200; p.headR = -4
-		"laugh":
-			var s := sin(t * 18)
-			p.rock = s * 3; p.armL = -40 + s * 10; p.armR = 40 - s * 10; p.headR = -6 + s * 3
-		"face", "boop":
+		"eyeroll", "face", "boop":
 			match rig.face_name():
 				"giggle": p.rock = sin(t * 24) * 2.5
 				"love": p.rock = sin(t * 9) * 3
 				"shocked": p.armL = 70; p.armR = -70
 				"hmph", "annoyed": p.armL = -55; p.armR = 55
+				"debugging": p.armL = -30; p.armR = 30
 		"idle":
 			if st > 1.2 and st < 1.9:
 				p.headR = 5; p.earR = 10
-	if state != "held" and not ["dizzy", "chakkar"].has(state):
-		rig.show_stars(false)
-	if state == "dizzy" or state == "chakkar":
-		rig.show_stars(true)
+		"attention":
+			var w := sin(t * 14)
+			if absf(walk_target - position.x) > 60:
+				var s := sin(t * 11)
+				p.rock = s * 6; p.bob = -absf(s) * 6; p.legL = [0, -maxf(0, s) * 10, 0]; p.legR = [0, -maxf(0, -s) * 10, 0]; p.armR = -95 + w * 20
+			else:
+				p.armR = -100 + w * 28; p.bob = -absf(sin(t * 7)) * 8; p.earL = w * 6
+		"tantrum":
+			var s := sin(t * 16)
+			p.legL = [0, -maxf(0, s) * 18, 0]; p.legR = [0, -maxf(0, -s) * 18, 0]; p.bob = -absf(s) * 3
+			p.armL = 60 + sin(t * 20) * 50; p.armR = -60 - sin(t * 20 + 1) * 50; p.headR = sin(t * 13) * 7; p.rock = s * 3
+			p.earL = -12; p.earR = 12
+		"sulk":
+			p.armL = -55; p.armR = 55; p.headR = -12; p.earL = 14; p.earR = -14
+		"sad":
+			var b := sin(t * 1.2)
+			p.headR = 4; p.headY = 9 + b * 1.5; p.earL = 26; p.earR = -26; p.armL = -14; p.armR = 14; p.breathe = b * .02
+		"cry":
+			var h := sin(t * 9)
+			p.bob = 10; p.legL = [-14, -10, -24 + sin(t * 7) * 10]; p.legR = [14, -10, 24 - sin(t * 7) * 10]
+			p.headR = h * 4; p.headY = absf(h) * 3; p.earL = 22; p.earR = -22; p.armL = -95 + h * 8; p.armR = 95 - h * 8; p.rock = h * 1.5
+		"reunion":
+			var w := sin(t * 10)
+			p.armL = 115 + w * 12; p.armR = -115 - w * 12; p.rock = w * 4; p.earL = -10; p.earR = 10
+		"kiss":
+			var k := clampf(st / .6, 0, 1)
+			p.armR = -150 * k if st < .7 else -150 + (st - .7) * 200; p.headR = -4
+		"joy":
+			var s := sin(t * 11)
+			p.rock = s * 7; p.bob = -absf(s) * 11; p.headR = -s * 4; p.legL = [0, -maxf(0, s) * 12, -s * 5]; p.legR = [0, -maxf(0, -s) * 12, -s * 5]
+			p.armL = 70 + s * 25; p.armR = -70 + s * 25; p.earL = s * 9; p.earR = s * 9
+		"missing":
+			var b := sin(t * .9)
+			p.headR = b * 9; p.headY = 6; p.earL = 18; p.earR = -18; p.armL = -14; p.armR = 14
+			rig.face.look = [b * 9, -2]; p.breathe = sin(t * 1.1) * .02
+		"cozy":
+			var b := sin(t * 1.6)
+			p.bob = 10; p.legL = [-14, -10, -24 + b * 6]; p.legR = [14, -10, 24 - b * 6]; p.rock = b * 3; p.headR = 5 + b * 3
+			p.armL = -38; p.armR = 38; p.earL = -4; p.earR = 4
+		"laugh":
+			var s := sin(t * 26)
+			p.rock = -6 + s * 3; p.headR = -6 + s * 3; p.armL = -40 + s * 8; p.armR = 40 - s * 8; p.bob = -absf(sin(t * 13)) * 4
+			p.legL = [0, 0, s * 6]; p.legR = [0, 0, -s * 6]; p.earL = s * 8; p.earR = -s * 8
+		"hide":
+			p.rock = sin(t * 40) * 1.5; p.armL = -150; p.armR = -20.0 if st > 1.8 else 150.0; p.earL = -14; p.earR = 14
+		"gasp":
+			p.armL = 75 + sin(t * 30) * 4; p.armR = -75 - sin(t * 30) * 4; p.earL = -16; p.earR = 16; p.headR = -4
+		"hug":
+			var w := sin(t * 6)
+			p.armL = 105 + w * 10; p.armR = -105 - w * 10; p.rock = w * 2
+	rig.show_stars(state in ["dizzy", "chakkar"] or (state == "held" and dizzy_held))
 	# the nose bubble is a sleeping thing only
 	var ph2 := fmod(t, 3.0) / 3.0
 	rig.snot_r = (4.0 if ph2 < .45 else 4 + 13 * sin((ph2 - .45) / .55 * PI)) if state == "sleep" else 0.0
+	# paws up high while dancing (the arms are too short to clear the big head by rotation alone)
+	arms_up = lerpf(arms_up, 1.0 if state == "twirl" else 0.0, minf(1, dt * 12))
+	p.armsUp = arms_up
+	# dancing round: far side = smaller, and it faces away for a moment
+	depth = 1.0
+	var back := false
+	if state == "twirl":
+		depth = 1 + .12 * cos(tw_a)
+		back = sin(tw_a) * twirl_dir > .55
+	rig.set_back(back)
 
-	# place the whole rig: scale, flip, swing while held, tumble while flying
 	rig.scale = Vector2(scale_k() * flip, scale_k())
-	var h := height_px()
-	var foot := size_px * 400.0 / 400.0 * 1.0    # SVG y=400 is the feet: rig origin
 	if grab != Vector2.INF:
 		body.transform = Transform2D(deg_to_rad(swing), grab) * Transform2D(0, -grab)
 	elif rot != 0:
-		var c := Vector2(0, -h * .45)
+		var c := Vector2(0, -H() * .45)
 		body.transform = Transform2D(deg_to_rad(rot), c) * Transform2D(0, -c)
 	else:
-		body.transform = Transform2D.IDENTITY
-	rig.apply_pose(p, sq, on_ground, get_process_delta_time())
+		body.transform = Transform2D.IDENTITY.scaled(Vector2(depth, depth))
+	rig.apply_pose(p, sq, on != "", dt)

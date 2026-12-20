@@ -33,6 +33,8 @@ var fx_p := {}
 var stars := []
 var eyes := []                     # [EyeL, EyeR]
 var snot: Node2D
+var front := []                   # face bits hidden when it turns its back (dancing round)
+var back := false
 
 # the current expression (same fields as the prototype's setFace)
 var face := {}
@@ -118,13 +120,13 @@ func _build() -> void:
 		_sprite(ep[1], "ear" + side)
 		ear_p.append(ep[0])
 	head_spr = _sprite(head_c, "head")
-	_sprite(head_c, "patches")
+	front.append(_sprite(head_c, "patches"))
 	for side in ["L", "R"]:
 		var e := Eye.new(self, side)
 		head_c.add_child(e)
 		eyes.append(e)
 	brows_spr = _sprite(head_c, "brows_neutral")
-	_sprite(head_c, "muzzle")
+	front.append(_sprite(head_c, "muzzle"))
 	mouth_spr = _sprite(head_c, "mouth_w")
 	blush_spr = _sprite(head_c, "blush")
 	glasses_spr = _sprite(head_c, "glasses")
@@ -136,7 +138,7 @@ func _build() -> void:
 		var fp := _pivot(head_c, anchor.x, anchor.y)
 		fx[k] = _sprite(fp[1], "fx_" + k)
 		fx_p[k] = fp[0]
-	_sprite(root_c, "tie")
+	front.append(_sprite(root_c, "tie"))
 	bamboo_spr = _sprite(root_c, "bamboo")
 	bamboo_spr.region_enabled = true
 	for side in ["L", "R"]:
@@ -170,6 +172,11 @@ func set_face(n: String, extra: Dictionary = {}) -> void:
 
 func face_name() -> String:
 	return face.get("name", "")
+
+
+## Turned away (while dancing round): no face, no tie, just a fluffy back of the head.
+func set_back(b: bool) -> void:
+	back = b
 
 
 func set_bamboo(clip_y: float) -> void:
@@ -257,6 +264,12 @@ func _draw_face(dt: float) -> void:
 		fx.streams.modulate.a = .8 + sin(t * 12) * .15
 	snot.r = snot_r
 	snot.queue_redraw()
+	if back:
+		for n in front + eyes + [mouth_spr, blush_spr, glasses_spr, monocle_spr, snot, fx.sweat, fx.q, fx.sparkle]:
+			n.visible = false
+	else:
+		for n in front + eyes + [snot, blush_spr]:
+			n.visible = true
 
 
 # ---------------------------------------------------------------- hit area
