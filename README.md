@@ -75,10 +75,6 @@ Ignore PiaPia and it goes through the five stages of grief, plus a nap, plus a s
 </p>
 <p align="center"><sub>left: the descent. right: the recovery arc (you finally showed up).</sub></p>
 
-The incident report, for the stakeholders:
-
-<p align="center"><img src="docs/media/mood-dump.svg" width="760" alt="FATAL EMOTIONAL ERROR: IGNORED_FOR_TOO_LONG. Root cause is not the panda. Root cause is you."/></p>
-
 On top of the roller coaster sits a slower layer of **feelings**: joy, love, anger, sadness and fear. Things you do nudge them. Throwing it adds fear and sadness, patting adds love, squishing its window adds anger. The overall feeling is only re-decided **every 10 minutes**, so it doesn't flip-flop like a cheap mood ring. When it does change, PiaPia *thinks about it first* (a little 💭 cloud) and tells you why: "💭 still a bit mad about earlier, honestly. (you threw me)". Quick reactions are still instant; the resting face just drifts back to whatever it's actually feeling.
 
 ### things you can do to it (and what it does back)
