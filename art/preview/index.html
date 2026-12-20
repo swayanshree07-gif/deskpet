@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PiaPia: live preview</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; overflow:hidden; font-family: "Nunito","Quicksand","Ubuntu",sans-serif; }
+  #stage { position:fixed; inset:0; background:
+      radial-gradient(1200px 600px at 20% 10%, #E8F1FF 0%, transparent 60%),
+      radial-gradient(900px 600px at 90% 30%, #FFE9F0 0%, transparent 60%),
+      linear-gradient(#F6F1FA, #EDE6F5); user-select:none; }
+  #taskbar { position:absolute; left:0; right:0; bottom:0; height:34px; background:#2B2833; opacity:.92; }
+  .win { position:absolute; width:380px; height:210px; background:#1F1D25; border-radius:10px;
+         box-shadow:0 12px 32px rgba(40,20,60,.25); color:#CFC8DA; font:13px/1.6 "Ubuntu Mono",monospace; }
+  .win .bar { height:30px; background:#34303D; border-radius:10px 10px 0 0; display:flex; align-items:center;
+              padding:0 10px; gap:6px; cursor:grab; color:#E9E3F2; font-family:"Ubuntu",sans-serif; font-size:12px; }
+  .win .bar i { width:11px; height:11px; border-radius:50%; display:inline-block; }
+  .win { height:auto !important; }
+  .win pre { margin:0; padding:8px 12px; white-space:pre-wrap; height:150px; overflow:auto; }
+  .win .inrow { display:flex; gap:6px; align-items:center; padding:6px 12px 10px; border-top:1px solid #2E2A36; }
+  .win .inrow span { color:#7CC46A; font-weight:700; }
+  .win .inrow input { flex:1; background:transparent; border:0; outline:0; color:#F1ECF7; font:13px "Ubuntu Mono",monospace; }
+  .win .mode { margin-left:auto; font:11px "Ubuntu",sans-serif; border:0; border-radius:99px; padding:3px 9px; cursor:pointer; background:#4A4456; color:#EDE6F7; }
+  .win .mode.claude { background:#D97757; color:#fff; }
+  #tries button { background:#EEE9F6 !important; color:#4A3E62 !important; font-family:"Ubuntu Mono",monospace !important; font-size:11.5px !important; }
+  #pia { position:absolute; touch-action:none; cursor:grab; z-index:5; }
+  #pia svg { width:100%; height:100%; overflow:visible; display:block; }
+  #bubble { position:absolute; z-index:6; max-width:280px; background:#fff; color:#4A3A42; border-radius:18px;
+            padding:9px 14px; font-size:14.5px; font-weight:800; box-shadow:0 4px 14px rgba(60,30,60,.18);
+            transform:translate(-50%,-100%); opacity:0; transition:opacity .15s; pointer-events:none;
+            white-space:normal; width:max-content; text-align:center; }
+  #bubble::after { content:""; position:absolute; left:50%; bottom:-9px; margin-left:-8px; border:9px solid transparent;
+                   border-bottom:0; border-top-color:#fff; }
+  #bubble.on { opacity:1; }
+  #bubble.think { background:#F3EEFA; color:#7E7290; font-style:italic; font-weight:700; border-radius:24px; }
+  #bubble.think::after { border:0; width:11px; height:11px; border-radius:50%; background:#F3EEFA; bottom:-15px; margin-left:-16px;
+                         box-shadow: 9px 9px 0 -3px #F3EEFA; }
+  #bubble .dots i { display:inline-block; font-style:normal; animation: dot 1s infinite; }
+  #bubble .dots i:nth-child(2) { animation-delay:.15s } #bubble .dots i:nth-child(3) { animation-delay:.3s }
+  @keyframes dot { 0%,100% { transform:translateY(0); opacity:.4 } 50% { transform:translateY(-4px); opacity:1 } }
+  #feel { font-size:12.5px; color:#6B5E68; margin:4px 0; line-height:1.5; }
+  .win .rz { position:absolute; z-index:2; }
+  .win .rz-r { right:-6px; top:10px; bottom:10px; width:12px; cursor:ew-resize; }
+  .win .rz-l { left:-6px; top:10px; bottom:10px; width:12px; cursor:ew-resize; }
+  .win .rz-t { left:10px; right:10px; top:-7px; height:12px; cursor:ns-resize; }
+  .win .rz:hover { background:rgba(199,48,63,.25); border-radius:6px; }
+  #panel { position:absolute; left:16px; top:14px; z-index:10; background:rgba(255,255,255,.86); border-radius:16px;
+           padding:12px 14px; box-shadow:0 6px 20px rgba(60,30,60,.12); max-width:380px; }
+  #panel { max-height:calc(100vh - 60px); overflow:auto; }
+  #panel h1 { margin:0 0 4px; font-size:20px; color:#4A3A42; }
+  #panel h2 { margin:8px 0 4px; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:#9A8A96; }
+  #panel p { margin:0 0 6px; font-size:12.5px; color:#6B5E68; line-height:1.45; }
+  #panel button { font:inherit; font-size:12.5px; font-weight:700; border:0; border-radius:999px; padding:5px 10px;
+                  margin:0 3px 5px 0; background:#F3E6EE; color:#5A3E52; cursor:pointer; }
+  #panel button:hover { background:#EBD3E2; }
+  #panel button.on { background:#C7303F; color:#fff; }
+  #panel label { font-size:12.5px; color:#6B5E68; display:flex; gap:8px; align-items:center; }
+  #state { font-size:12px; color:#8A7A86; margin-top:4px; }
+  .p { position:absolute; z-index:7; pointer-events:none; font-weight:800; }
+  .p-heart { animation: up 1.5s ease-out forwards; }
+  .p-note { color:#B07AD0; font-size:22px; animation: up 1.4s ease-out forwards; }
+  .p-z { color:#7D7590; font-size:24px; animation: zup 2.2s ease-out forwards; }
+  .p-pia { color:#B58AA8; font-size:13px; animation: up 1.1s ease-out forwards; }
+  .p-leaf { animation: leaf 1.3s ease-in forwards; }
+  .p-tear { animation: tear .9s ease-in forwards; }
+  .p-kiss { transition: left .9s ease-in, top .9s ease-in, opacity .9s; }
+  .p-word { color:#E0405A; font-size:17px; animation: up 1.2s ease-out forwards; }
+  @keyframes tear { from { transform:translate(0,0); opacity:1 } to { transform:translate(var(--dx),60px); opacity:0 } }
+  #mood { display:flex; align-items:center; gap:8px; font-size:12.5px; color:#6B5E68; margin:4px 0 2px; }
+  #moodbar { flex:1; height:10px; border-radius:99px; background:#F3E6EE; overflow:hidden; }
+  #moodfill { height:100%; width:100%; border-radius:99px; background:linear-gradient(90deg,#FF6F91,#FFB3C6); transition:width .3s, background .3s; }
+  @keyframes up { from { transform:translate(-50%,0) scale(.6); opacity:0 } 20% { opacity:1; transform:translate(-50%,-10px) scale(1) }
+                  to { transform:translate(-50%,-70px) scale(1); opacity:0 } }
+  @keyframes zup { from { transform:translate(0,0) scale(.5); opacity:0 } 25% { opacity:1 }
+                   to { transform:translate(40px,-80px) scale(1.3); opacity:0 } }
+  @keyframes leaf { from { transform:translate(0,0) rotate(0); opacity:1 } to { transform:translate(var(--dx),90px) rotate(260deg); opacity:0 } }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="win" id="win" style="left:48%; top:44%">
+    <div class="bar"><i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i>
+      <span style="margin-left:8px">terminal: ~/piapia (drag me)</span><button class="mode" id="modeBtn">mode: shell</button></div>
+<pre id="term"><span style="color:#7CC46A"># type commands below. PiaPia is watching. judging. lovingly.</span>
+</pre>
+    <div class="rz rz-l"></div><div class="rz rz-r"></div><div class="rz rz-t"></div>
+    <div class="inrow"><span id="promptSym">$</span><input id="cmd" placeholder="try: sl · cargo build · git push --force" autocomplete="off" spellcheck="false"></div>
+  </div>
+  <div id="taskbar"></div>
+
+  <div id="pia">
+  <svg viewBox="0 0 400 420" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="headShade" gradientUnits="userSpaceOnUse" cx="200" cy="160" r="160">
+        <stop offset="72%" stop-color="#FFF7EC"/><stop offset="100%" stop-color="#F2E4D2"/></radialGradient>
+      <radialGradient id="bodyShade" gradientUnits="userSpaceOnUse" cx="200" cy="300" r="100">
+        <stop offset="60%" stop-color="#FFF7EC"/><stop offset="100%" stop-color="#F2E4D2"/></radialGradient>
+      <radialGradient id="irisGlow" cx="50%" cy="65%" r="60%">
+        <stop offset="0%" stop-color="#E0A066"/><stop offset="55%" stop-color="#8A5233"/><stop offset="100%" stop-color="#3E2418"/></radialGradient>
+      <radialGradient id="pawG" cx="50%" cy="40%" r="60%"><stop offset="0%" stop-color="#3C3842"/><stop offset="100%" stop-color="#2A2730"/></radialGradient>
+      <linearGradient id="tieG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#E24A5A"/><stop offset="100%" stop-color="#C7303F"/></linearGradient>
+      <linearGradient id="bambooG" x1="0" x2="1"><stop offset="0%" stop-color="#8ED17A"/><stop offset="100%" stop-color="#4E9A45"/></linearGradient>
+      <clipPath id="clipL"><circle cx="150" cy="200" r="27"/></clipPath>
+      <clipPath id="clipR"><circle cx="250" cy="200" r="27"/></clipPath>
+      <clipPath id="sclL"><circle cx="150" cy="200" r="24"/></clipPath>
+      <clipPath id="sclR"><circle cx="250" cy="200" r="24"/></clipPath>
+      <clipPath id="bambooClip"><rect id="bambooClipRect" x="0" y="0" width="400" height="420"/></clipPath>
+    </defs>
+
+    <ellipse id="shadow" cx="200" cy="400" rx="88" ry="11" fill="#2A1A30" opacity=".12"/>
+    <g id="root">
+      <g id="body">
+        <ellipse cx="200" cy="326" rx="84" ry="66" fill="#4A3A42" stroke="#4A3A42" stroke-width="6"/>
+        <ellipse cx="200" cy="326" rx="84" ry="66" fill="url(#bodyShade)"/>
+        <ellipse cx="200" cy="342" rx="50" ry="38" fill="#FFFDF9" opacity=".8"/>
+        <path d="M122,300 Q200,256 278,300 Q262,270 200,264 Q138,270 122,300 Z" fill="#2E2B33"/>
+      </g>
+      <g id="legL"><ellipse cx="160" cy="380" rx="33" ry="23" fill="url(#pawG)"/>
+        <ellipse cx="160" cy="386" rx="14" ry="9" fill="#F6B8C4"/>
+        <circle cx="147" cy="373" r="4.6" fill="#F6B8C4"/><circle cx="160" cy="370" r="4.6" fill="#F6B8C4"/><circle cx="173" cy="373" r="4.6" fill="#F6B8C4"/></g>
+      <g id="legR"><ellipse cx="240" cy="380" rx="33" ry="23" fill="url(#pawG)"/>
+        <ellipse cx="240" cy="386" rx="14" ry="9" fill="#F6B8C4"/>
+        <circle cx="227" cy="373" r="4.6" fill="#F6B8C4"/><circle cx="240" cy="370" r="4.6" fill="#F6B8C4"/><circle cx="253" cy="373" r="4.6" fill="#F6B8C4"/></g>
+
+      <g id="head">
+        <g id="earL"><circle cx="106" cy="98" r="37" fill="#2E2B33"/><circle cx="110" cy="102" r="18" fill="#4A4652"/></g>
+        <g id="earR"><circle cx="294" cy="98" r="37" fill="#2E2B33"/><circle cx="290" cy="102" r="18" fill="#4A4652"/>
+          <g transform="rotate(-38 298 86)"><rect x="279" y="78" width="40" height="15" rx="7" fill="#F5D9B8" stroke="#C9A27C" stroke-width="1.5"/>
+          <rect x="293" y="79" width="12" height="13" fill="#E9C59D"/><circle cx="296" cy="83" r="1.1" fill="#C9A27C"/><circle cx="302" cy="88" r="1.1" fill="#C9A27C"/></g></g>
+        <g id="headOutline" fill="#4A3A42" stroke="#4A3A42" stroke-width="7" stroke-linejoin="round">
+          <ellipse cx="200" cy="180" rx="140" ry="112"/><ellipse class="chkL" cx="106" cy="226" rx="50" ry="42"/><ellipse class="chkR" cx="294" cy="226" rx="50" ry="42"/>
+          <path d="M180,74 Q184,42 199,60 Q206,30 220,64 Q238,50 230,78 Z"/></g>
+        <g id="headFill" fill="url(#headShade)">
+          <ellipse cx="200" cy="180" rx="140" ry="112"/><ellipse class="chkL" cx="106" cy="226" rx="50" ry="42"/><ellipse class="chkR" cx="294" cy="226" rx="50" ry="42"/>
+          <path d="M180,74 Q184,42 199,60 Q206,30 220,64 Q238,50 230,78 Z"/></g>
+        <ellipse class="ff" cx="146" cy="203" rx="41" ry="44" transform="rotate(24 146 203)" fill="#2E2B33"/>
+        <ellipse class="ff" cx="254" cy="203" rx="41" ry="44" transform="rotate(-24 254 203)" fill="#2E2B33"/>
+        <g id="eyeL" data-cx="150"></g>
+        <g id="eyeR" data-cx="250"></g>
+        <g class="ff" fill="none" stroke="#2E2B33" stroke-width="7" stroke-linecap="round">
+          <path id="browL"/><path id="browR"/></g>
+        <ellipse class="ff" cx="200" cy="252" rx="46" ry="30" fill="#FFFDF9"/>
+        <path class="ff" d="M187,232 Q200,226 213,232 Q211,243 200,247 Q189,243 187,232 Z" fill="#2E2B33"/>
+        <ellipse class="ff" cx="195" cy="232" rx="5" ry="2.5" fill="#fff" opacity=".75"/>
+        <path class="ff" d="M200,247 L200,253" stroke="#4A3A42" stroke-width="4.5" stroke-linecap="round"/>
+        <g id="mouths" fill="none" stroke="#4A3A42" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round">
+          <path data-m="w" d="M185,252 Q192,262 200,253 Q208,262 215,252"/>
+          <g data-m="smirk"><path d="M186,254 Q193,259 200,253 Q213,265 225,247"/>
+            <path d="M206,258 l3,8 l4,-7 Z" fill="#fff" stroke-width="1.8"/></g>
+          <g data-m="open"><path d="M183,251 Q200,282 217,251 Z" fill="#7A2E3A" stroke-width="4"/>
+            <path d="M191,267 Q200,276 209,267 Q200,262 191,267" fill="#F27C93" stroke="none"/></g>
+          <ellipse data-m="o" cx="201" cy="262" rx="6" ry="7" fill="#4A3A42" stroke="none"/>
+          <ellipse data-m="O" cx="200" cy="266" rx="11" ry="14" fill="#7A2E3A" stroke-width="4"/>
+          <path data-m="pout" d="M190,264 Q200,255 210,264"/>
+          <path data-m="flat" d="M188,260 L212,260"/>
+          <path data-m="wobble" d="M184,264 Q190,256 196,263 Q202,270 208,262 Q213,256 217,263"/>
+          <path data-m="squiggle" d="M185,261 q5,-7 10,0 q5,7 10,0 q5,-7 10,0"/>
+          <g data-m="whistle"><ellipse cx="212" cy="260" rx="5" ry="5.5" fill="#4A3A42" stroke="none"/></g>
+          <g data-m="yawn"><ellipse cx="200" cy="268" rx="15" ry="18" fill="#7A2E3A" stroke-width="4"/>
+            <ellipse cx="200" cy="278" rx="8" ry="5" fill="#F27C93" stroke="none"/></g>
+          <g data-m="bleh"><path d="M185,252 Q192,262 200,253 Q208,262 215,252"/>
+            <path d="M192,257 Q191,277 200,277 Q209,277 208,257" fill="#F27C93" stroke-width="3.2"/>
+            <path d="M200,261 L200,270" stroke="#D85A74" stroke-width="2.2"/></g>
+          <path data-m="kiss" d="M197,251 q9,4 1,8 q9,4 0,9" stroke-width="4.2"/>
+          <g data-m="wail"><path d="M180,256 Q200,250 220,256 Q222,284 200,288 Q178,284 180,256 Z" fill="#7A2E3A" stroke-width="4"/>
+            <path d="M188,278 Q200,270 212,278 Q200,286 188,278" fill="#F27C93" stroke="none"/></g>
+          <g data-m="chomp"><path d="M187,253 Q200,268 213,253 Z" fill="#7A2E3A" stroke-width="4"/></g>
+        </g>
+        <g id="blush">
+          <ellipse cx="100" cy="240" rx="27" ry="14" fill="#FF9FB2" opacity=".8"/>
+          <ellipse cx="300" cy="240" rx="27" ry="14" fill="#FF9FB2" opacity=".8"/>
+          <g stroke="#F07C96" stroke-width="2.8" stroke-linecap="round">
+            <path d="M90,235 l-4,9 M100,235 l-4,9 M110,235 l-4,9"/><path d="M294,235 l-4,9 M304,235 l-4,9 M314,235 l-4,9"/></g>
+        </g>
+        <!-- accessories -->
+        <g id="glasses" style="display:none" fill="#fff" fill-opacity=".12" stroke="#4A3A42" stroke-width="4.5">
+          <circle cx="150" cy="200" r="34"/><circle cx="250" cy="200" r="34"/><path d="M184,196 Q200,186 216,196" fill="none"/>
+          <path d="M124,180 Q134,172 146,172" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/></g>
+        <g id="monocle" style="display:none">
+          <circle cx="250" cy="200" r="33" fill="#fff" fill-opacity=".16" stroke="#F2C14E" stroke-width="5"/>
+          <circle cx="250" cy="200" r="33" fill="none" stroke="#C8922B" stroke-width="1.4"/>
+          <path d="M238,178 Q245,172 254,172" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".85"/>
+          <path d="M266,229 Q286,276 266,312" fill="none" stroke="#F2C14E" stroke-width="2.6"/></g>
+        <circle id="snot" cx="217" cy="244" r="0" fill="#CBEBFF" fill-opacity=".85" stroke="#8CCBEF" stroke-width="1.5"/>
+        <!-- comic symbols (emanata): readable even when tiny -->
+        <g id="fx-vein" transform="translate(296,124)" stroke="#E0405A" stroke-width="5.5" stroke-linecap="round" fill="none">
+          <path d="M-13,-5 Q-5,-5 -5,-13"/><path d="M5,-13 Q5,-5 13,-5"/><path d="M13,5 Q5,5 5,13"/><path d="M-5,13 Q-5,5 -13,5"/></g>
+        <text id="fx-excl" x="330" y="112" font-size="76" font-weight="900" fill="#FF5A6E" stroke="#fff" stroke-width="5" paint-order="stroke" font-family="Nunito,Ubuntu,sans-serif">!</text>
+        <text id="fx-q" x="322" y="108" font-size="70" font-weight="900" fill="#8E7CC3" stroke="#fff" stroke-width="5" paint-order="stroke" font-family="Nunito,Ubuntu,sans-serif">?</text>
+        <path id="fx-sweat" d="M318,128 Q302,154 318,164 Q334,154 318,128 Z" fill="#A8DEFF" stroke="#5FB4E8" stroke-width="2.5"/>
+        <path id="fx-tear" d="M262,228 Q252,246 262,253 Q272,246 262,228 Z" fill="#A8DEFF" stroke="#5FB4E8" stroke-width="2"/>
+        <g id="fx-gloom" stroke="#9A8CC0" stroke-width="5" stroke-linecap="round" opacity=".75">
+          <path d="M150,84 v30 M172,76 v42 M194,72 v46 M216,76 v42 M238,84 v30"/></g>
+        <g id="fx-steam" fill="#fff" stroke="#CFC6DA" stroke-width="2.5">
+          <circle cx="40" cy="170" r="13"/><circle cx="26" cy="158" r="10"/><circle cx="22" cy="176" r="9"/><circle cx="14" cy="164" r="7"/></g>
+        <g id="fx-streams" fill="none" stroke="#9FD8FF" stroke-width="9" stroke-linecap="round" opacity=".92">
+          <path d="M142,222 Q132,250 138,292"/><path d="M258,222 Q268,250 262,292"/></g>
+        <path id="fx-sparkle" d="M330,112 l5,-15 l5,15 l15,5 l-15,5 l-5,15 l-5,-15 l-15,-5 Z" fill="#F2C14E"/>
+      </g>
+
+      <g id="tie" transform="rotate(10 200 300)">
+        <path d="M200,300 L171,286 Q163,300 171,314 Z" fill="url(#tieG)" stroke="#8E1F2C" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M200,300 L229,286 Q237,300 229,314 Z" fill="url(#tieG)" stroke="#8E1F2C" stroke-width="3" stroke-linejoin="round"/>
+        <rect x="191" y="291" width="18" height="18" rx="6" fill="#C7303F" stroke="#8E1F2C" stroke-width="3"/>
+        <path d="M200,294 Q207,298 200,306 Q193,298 200,294 Z" fill="#F2C14E" stroke="#C8922B" stroke-width="1.3"/>
+      </g>
+
+      <g id="bamboo" style="display:none" clip-path="url(#bambooClip)">
+        <g transform="rotate(9 206 362)">
+          <rect x="197" y="238" width="19" height="124" rx="8" fill="url(#bambooG)" stroke="#4E9A45" stroke-width="2"/>
+          <rect x="195" y="280" width="23" height="6" rx="3" fill="#4E9A45"/><rect x="195" y="325" width="23" height="6" rx="3" fill="#4E9A45"/>
+          <path d="M214,250 Q248,236 258,208 Q228,214 214,242 Z" fill="#8ED17A" stroke="#4E9A45" stroke-width="2"/>
+        </g>
+      </g>
+
+      <g id="armL"><ellipse cx="130" cy="330" rx="24" ry="39" transform="rotate(16 130 330)" fill="url(#pawG)"/>
+        <ellipse cx="121" cy="357" rx="8" ry="6.5" fill="#F6B8C4" transform="rotate(16 121 357)"/></g>
+      <g id="armR"><ellipse cx="270" cy="330" rx="24" ry="39" transform="rotate(-16 270 330)" fill="url(#pawG)"/>
+        <ellipse cx="279" cy="357" rx="8" ry="6.5" fill="#F6B8C4" transform="rotate(-16 279 357)"/></g>
+
+      <g id="stars" fill="#F2C14E" stroke="#C8922B" stroke-width="1.5" style="display:none">
+        <path d="M0,-13 L3.5,-3.5 L13,0 L3.5,3.5 L0,13 L-3.5,3.5 L-13,0 L-3.5,-3.5 Z"/>
+        <path d="M0,-13 L3.5,-3.5 L13,0 L3.5,3.5 L0,13 L-3.5,3.5 L-13,0 L-3.5,-3.5 Z"/>
+        <path d="M0,-13 L3.5,-3.5 L13,0 L3.5,3.5 L0,13 L-3.5,3.5 L-13,0 L-3.5,-3.5 Z"/></g>
+    </g>
+  </svg>
+  </div>
+  <div id="bubble"></div>
+
+  <div id="panel">
+    <h1>🐼 PiaPia: live preview</h1>
+    <p><b>drag</b> = pick up &amp; throw · <b>click</b> = boop ·
+       <b>double-click, then move slowly</b> = it follows you · <b>press + drag</b> = lift · <b>circle its belly</b> = dance · <b>circle its head</b> = pat · <b>click its feet</b> = jump · <b>swing it round / throw it</b> = chakkar · <b>resize</b> the window edges · drag the <b>title bar</b></p>
+    <label>size <input id="size" type="range" min="120" max="340" value="210"></label>
+    <h2>Behaviours</h2><div id="btns"></div>
+    <h2>Faces</h2><div id="faces"></div>
+    <h2>Try in the terminal (click)</h2><div id="tries"></div>
+    <h2>Mood</h2>
+    <div id="mood"><span>💕</span><div id="moodbar"><div id="moodfill"></div></div><span id="moodname">happy</span></div>
+    <div id="feel"></div>
+    <label><input type="checkbox" id="realtime"> fast preview (seconds instead of 3-minute steps)</label>
+    <div id="state"></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+addEventListener("error", e => { const d = document.getElementById("state"); if (d) { d.style.color = "#c00"; d.dataset.err = e.message + " @" + e.lineno; } });
+const $ = (s, r = document) => r.querySelector(s);
+const stage = $("#stage"), piaEl = $("#pia"), svg = $("#pia svg"), bubble = $("#bubble"), winEl = $("#win");
+let W, H, FOOT;
+function setSize(px) { W = px; H = px * 420 / 400; FOOT = H * 400 / 420; piaEl.style.width = W + "px"; piaEl.style.height = H + "px"; }
+setSize(210);
+$("#size").oninput = e => setSize(+e.target.value);
+const sv = id => svg.querySelector("#" + id);
+const parts = {};
+["root","legL","legR","head","earL","earR","armL","armR","bamboo","blush","monocle","glasses","snot","stars",
+ "eyeL","eyeR","browL","browR","shadow","bambooClipRect"].forEach(k => parts[k] = sv(k));
+const FX = ["vein","excl","q","sweat","tear","gloom","steam","sparkle","streams"];
+FX.forEach(k => parts["fx-" + k] = sv("fx-" + k));
+const mouths = [...svg.querySelectorAll("#mouths [data-m]")];
+const frontBits = [...svg.querySelectorAll(".ff, #eyeL, #eyeR, #mouths, #blush, #glasses, #monocle, #snot, #tie, #fx-sweat, #fx-q, #fx-sparkle")];
+const cheeks = [...svg.querySelectorAll(".chkL,.chkR")];
+const rnd = (a, b) => a + Math.random() * (b - a);
+const escH = x => String(x).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+
+// ---------- eyes: every eye style is built once, then shown/hidden ----------
+const LIGHT = "#F7EFF3";   // line-eyes are drawn LIGHT on the dark patch, so they read at any size
+function buildEye(g) {
+  const cx = +g.dataset.cx, cy = 200, side = cx < 200 ? "L" : "R";
+  let star = "", spiral = "";
+  for (let i = 0; i < 10; i++) { const r = i % 2 ? 10 : 24, a = -Math.PI / 2 + i * Math.PI / 5; star += `${cx + r * Math.cos(a)},${cy + r * Math.sin(a)} `; }
+  for (let th = 0; th < 7.6; th += .18) { const r = 1.5 + 2.75 * th; spiral += `${cx + r * Math.cos(th)},${cy + r * Math.sin(th)} `; }
+  g.innerHTML = `
+    <g class="e-open"><circle cx="${cx}" cy="${cy}" r="27" fill="#FFF9F4" stroke="#17121A" stroke-width="2.4"/>
+      <g clip-path="url(#clip${side})"><g class="pupil"><circle cx="${cx}" cy="${cy}" r="19" fill="url(#irisGlow)"/>
+        <circle cx="${cx}" cy="${cy}" r="9.5" fill="#120D10"/>
+        <circle cx="${cx + 7}" cy="${cy - 8}" r="6.5" fill="#fff"/><circle cx="${cx - 7}" cy="${cy + 7}" r="3.2" fill="#fff" opacity=".9"/>
+        <circle class="xhl" cx="${cx - 2}" cy="${cy - 12}" r="2" fill="#fff" opacity=".9"/></g></g>
+      <path class="pool" d="M${cx - 22},${cy + 6} Q${cx},${cy + 28} ${cx + 22},${cy + 6} Q${cx},${cy + 15} ${cx - 22},${cy + 6} Z" fill="#A8DEFF" opacity=".9"/>
+      <g clip-path="url(#clip${side})"><path class="lid" fill="#2E2B33"/>
+        <path class="lash" fill="none" stroke="#17121A" stroke-width="4" stroke-linecap="round"/></g></g>
+    <path class="e-happy" d="M${cx - 22},${cy + 8} Q${cx},${cy - 22} ${cx + 22},${cy + 8}" fill="none" stroke="${LIGHT}" stroke-width="6.5" stroke-linecap="round"/>
+    <path class="e-closed" d="M${cx - 22},${cy - 2} Q${cx},${cy + 18} ${cx + 22},${cy - 2}" fill="none" stroke="${LIGHT}" stroke-width="6" stroke-linecap="round"/>
+    <path class="e-squint" d="${side === "L" ? `M${cx - 16},${cy - 15} L${cx + 14},${cy} L${cx - 16},${cy + 15}` : `M${cx + 16},${cy - 15} L${cx - 14},${cy} L${cx + 16},${cy + 15}`}"
+          fill="none" stroke="${LIGHT}" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <g class="e-heart"><path d="M${cx},${cy + 17} C${cx - 34},${cy - 4} ${cx - 20},${cy - 30} ${cx},${cy - 12} C${cx + 20},${cy - 30} ${cx + 34},${cy - 4} ${cx},${cy + 17} Z"
+          fill="#FF5C86" stroke="#FFD1DC" stroke-width="2.5"/><ellipse cx="${cx - 11}" cy="${cy - 10}" rx="5" ry="3.5" fill="#fff" opacity=".9"/></g>
+    <g class="e-star"><polygon points="${star}" fill="#FFD45C" stroke="#FFF3C4" stroke-width="2.5" stroke-linejoin="round"/></g>
+    <polyline class="e-spiral" points="${spiral}" fill="none" stroke="${LIGHT}" stroke-width="4" stroke-linecap="round"/>
+    <g class="e-roll"><circle cx="${cx}" cy="${cy}" r="24" fill="#F6F1F6" stroke="#5E5866" stroke-width="3.5"/>
+      <g clip-path="url(#scl${side})"><g class="rolliris"><circle cx="${cx}" cy="${cy}" r="14" fill="url(#irisGlow)"/>
+        <circle cx="${cx + 4}" cy="${cy - 5}" r="4" fill="#fff"/></g></g></g>
+    <g class="e-shock"><circle cx="${cx}" cy="${cy}" r="24" fill="#F6F1F6" stroke="#5E5866" stroke-width="3.5"/>
+      <g class="shockpupil"><circle cx="${cx}" cy="${cy}" r="7.5" fill="#140E11"/><circle cx="${cx + 2.5}" cy="${cy - 2.5}" r="2.4" fill="#fff"/></g></g>`;
+}
+buildEye(parts.eyeL); buildEye(parts.eyeR);
+const EYE_KINDS = ["open","happy","closed","squint","heart","star","spiral","roll","shock"];
+
+const BROWS = {
+  none: ["", ""],
+  neutral: ["M126,140 Q140,134 154,138", "M246,138 Q260,134 274,140"],
+  smug: ["M124,143 Q140,143 156,147", "M242,128 Q258,110 278,123"],
+  worried: ["M124,146 Q140,138 157,127", "M243,127 Q260,138 276,146"],
+  angry: ["M123,127 Q142,133 159,147", "M241,147 Q258,133 277,127"],
+  high: ["M124,124 Q140,108 156,120", "M244,120 Q260,108 276,124"],
+  flat: ["M124,139 L156,139", "M244,139 L276,139"],
+  confused: ["M124,145 Q140,145 156,141", "M242,126 Q258,108 278,121"],
+};
+
+// ---------- expressions ----------
+// eye: both eyes (or eyeL/eyeR), lid: 0 open .. 1 shut, brows, mouth, fx: comic symbols, tilt: head tilt
+const EXPR = {
+  neutral:   {},
+  smug:      { lidL: .52, lidR: .2, brows: "smug", mouth: "smirk", fx: ["sparkle"], tilt: -5 },
+  innocent:  { brows: "worried", mouth: "whistle", fx: ["sweat"], look: [-6, -6], sparkly: true },
+  eyeroll:   { eye: "roll", brows: "flat", mouth: "flat", tilt: -7 },
+  sideeye:   { lidL: .5, lidR: .5, brows: "flat", mouth: "flat", look: [10, 1] },
+  bleh:      { eyeL: "squint", eyeR: "open", brows: "smug", mouth: "bleh", tilt: 6 },
+  wink:      { eyeL: "happy", eyeR: "open", brows: "neutral", mouth: "smirk", fx: ["sparkle"], tilt: 5 },
+  giggle:    { eye: "happy", brows: "neutral", mouth: "open", blush: 1 },
+  love:      { eye: "heart", brows: "worried", mouth: "open", blush: 1 },
+  shocked:   { eye: "shock", brows: "high", mouth: "O", fx: ["excl"] },
+  annoyed:   { lidL: .48, lidR: .48, brows: "angry", mouth: "pout", fx: ["vein"], puff: true, blush: 1 },
+  hmph:      { eye: "closed", brows: "angry", mouth: "pout", fx: ["steam"], puff: true, tilt: -10, blush: 1 },
+  puppy:     { brows: "worried", mouth: "wobble", pool: true, sparkly: true, fx: ["tear"], look: [0, -4] },
+  sleepy:    { lidL: .72, lidR: .72, brows: "neutral", mouth: "yawn" },
+  asleep:    { eye: "closed", brows: "neutral", mouth: "w", blush: .6 },
+  dizzy:     { eye: "spiral", brows: "worried", mouth: "bleh" },
+  royal:     { eyeL: "closed", lidR: .42, brows: "neutral", mouth: "w", monocle: true, blush: .45, tilt: 3 },
+  proud:     { eye: "closed", brows: "smug", mouth: "smirk", fx: ["sparkle"], tilt: -8 },
+  confused:  { lidR: .3, brows: "confused", mouth: "squiggle", fx: ["q"], tilt: 9 },
+  starstruck:{ eye: "star", brows: "high", mouth: "open", fx: ["sparkle"], blush: 1 },
+  debugging: { lidL: .36, lidR: .36, brows: "angry", mouth: "flat", glasses: true, look: [7, 3] },
+  gloomy:    { lidL: .62, lidR: .62, brows: "worried", mouth: "flat", fx: ["gloom"], blush: .4 },
+  content:   { lidL: .35, lidR: .35, brows: "neutral", mouth: "w" },
+  cry:       { eye: "squint", brows: "worried", mouth: "wail", fx: ["streams"], blush: 1 },
+  sniffle:   { brows: "worried", mouth: "wobble", pool: true, sparkly: true, fx: ["tear"], blush: 1 },
+  kiss:      { eyeL: "happy", eyeR: "happy", brows: "neutral", mouth: "kiss", blush: 1 },
+  missyou:   { eye: "heart", brows: "worried", mouth: "open", blush: 1, fx: ["sparkle"] },
+  laugh:     { eye: "squint", brows: "neutral", mouth: "open", fx: ["tear"], blush: 1, tilt: -9 },
+  pleading:  { brows: "worried", mouth: "pout", pool: true, sparkly: true, look: [0, -5], blush: .9 },
+};
+const face = {};
+function setFace(name, extra) {
+  const e = typeof name === "string" ? EXPR[name] : name;
+  Object.assign(face, { name: typeof name === "string" ? name : "custom", eyeL: e.eye || e.eyeL || "open", eyeR: e.eye || e.eyeR || "open",
+    lidL: .04, lidR: .04, brows: "neutral", mouth: "w", blush: .8, fx: [], monocle: false, glasses: false,
+    look: null, tilt: 0, puff: false, pool: false, sparkly: false, born: t }, e, extra || {});
+  if (e.eye) { face.eyeL = face.eyeR = e.eye; }
+}
+
+// ---------- lines: cute first, snark 200 ----------
+const LINES = {
+  greet: ["hi hi! i'm PiaPia. 100% innocent. (0% innocent)", "oh. you're here. *pretends not to be excited*",
+          "PiaPia has arrived. productivity: cancelled."],
+  boop: ["boop received. boop returned. *boops your cursor*", "hehe. again. no wait. hmph.", "that's a nose, not a button. ...ok it's a little button.",
+         "you booped royalty. bold.", "*squeak* ...i did NOT make that noise.", "boop tax: one (1) bamboo.", "hehehe. stop. (don't stop)"],
+  eyeroll: ["*eye roll* ...wow.", "oh sure. totally.", "ugh. humans.", "riveting. truly."],
+  annoyed: ["i'm not a button. ...okay i am. still rude.", "one more boop and i bite. softly. but with intent.",
+            "hmph. i'm telling the other pandas.", "this is harassment. adorable harassment, but still."],
+  hmph: ["hmph!", "not talking to you. *peeks* ...still not talking.", "i'm ignoring you. loudly."],
+  held: ["wasn't me.", "put me down. ...gently. i'm a baby.", "i want a lawyer. a bamboo lawyer.", "this is kidnapping. cute kidnapping.",
+         "ooo i can see my house from here"],
+  heldLong: ["...ok this is actually nice.", "carry me everywhere. that's an order."],
+  thrown: ["YEEEET—", "wheeeee—", "i believe i can fl— no."],
+  wall: ["...i meant to do that.", "ow. rude. but ow.", "the wall started it.", "*slides down slowly* ...art."],
+  dizzy: ["the floor moved first.", "*sees three of you* ...all equally guilty.", "who put stars in my head", "i'm fine. the room isn't."],
+  pet: ["...fine. you may continue.", "mmm. yes. there. a little left.", "acceptable. *melts*", "i'm not purring. pandas don't purr. *purrs*",
+        "you have earned 1 (one) panda trust."],
+  mischief: ["hehe. you'll see.", "i did nothing. yet.", "innocent. look at this face. LOOK at it.", "what? *hides bamboo behind back*",
+             "i have a plan. it's bad. i love it."],
+  sideeye: ["...i saw that.", "mhm. sure.", "interesting choice. wrong, but interesting."],
+  royal: ["Good day to you.", "One does not rush bamboo.", "Patience. Wisdom. Snacks.", "A gentleman reads the FIRST error, not the last.",
+          "Hydration is a gentleman's duty."],
+  eat: ["nom.", "*crunch* ...what? i'm busy.", "12 hours a day. it's called dedication.", "bamboo: 10/10. would chew again.",
+        "fun fact: my fake thumb is for bamboo. and judging."],
+  wake: ["five more minutes...", "who boops a sleeping panda?!", "i was dreaming of bamboo. thanks for nothing."],
+  yawn: ["*yaaawn* ...did i miss anything? no? good.", "i was resting my eyes. aggressively."],
+  edgeBack: ["nope. not today, gravity.", "nah. edges are for quitters.", "*backs away slowly*"],
+  edgeFall: ["oh no—", "wheee— wait—", "tell my bamboo i lov—"],
+  ride: ["wheee! faster!", "drive safe! ...or don't.", "i'm the captain now."],
+  shake: ["you good? your cursor's having a moment.", "*eye roll* calm down, mouse."],
+  fail: ["bold of you to compile that.", "error. again. i'm not mad, i'm disappointed.", "have you tried reading the error? like, the words?",
+         "*adjusts glasses* ...line 42. it's always line 42."],
+  failSoft: ["hey. it's okay. bugs are scared of you, they just hide well.", "deep breath. bamboo break? i'll share. (i won't. but i'll think about it)"],
+  pass: ["IT WORKS?! ...i mean. obviously. i never doubted you. (i doubted you.)", "*slow clap* magnificent.", "ship it. NOW. before it changes its mind."],
+  water: ["sip sip time! 💧", "you're ~60% water. currently more like 40%. drink.", "the water misses you. so do your kidneys."],
+  waterSad: ["*puppy eyes* ...sip? for me?", "i'll just sit here. dehydrated. (it's you. you're dehydrated.)"],
+  confused: ["what.", "i have questions. many. mostly about you."],
+  attention: ["psst. hey. hiii. 👋", "hello?? earth to human??", "*clears throat* AHEM.", "i'm right here. being adorable. for FREE.",
+              "knock knock. it's me. your favourite.", "i did a cute thing and NOBODY saw.", "play with me? ...pretty please with bamboo on top?"],
+  tantrum: ["oh wow. okay. i see how it is.", "no no, go ahead, keep ignoring me. i LOVE it here.", "cool cool cool cool. totally fine. *STOMP*",
+            "i'm not mad. i'm just disappointed. ...and mad.", "must be nice to have a life. i wouldn't know.", "you have time for your TERMINAL but not for ME?",
+            "wow. left on read. by a human.", "i'm writing this in my diary. in RED.", "fine. FINE. i didn't want attention anyway. *wants attention*",
+            "do i look like a screensaver to you?!", "unbelievable. i'm literally adorable.", "this is the worst day of my entire life. (it's 3pm)",
+            "i'm telling your mom.", "k.", "oh, you're BUSY? so am i. busy being IGNORED."],
+  sulk: ["i'm not talking to you. starting... now.", "don't 'hey PiaPia' me.", "oh NOW you look at me?", "*turns away dramatically* ...are you watching? good.",
+         "i'm fine. don't ask. ...ask. no, don't.", "whatever. i have other humans. (i don't.)"],
+  sad: ["...it's fine. i'm fine. *not fine*", "nobody plays with PiaPia anymore...", "*sigh* ...even my bamboo is sad.",
+        "i guess i'm just a background panda now.", "remember when you used to boop me? good times.", "it's okay. i'll just love you from over here. alone."],
+  cry: ["waaaaah!!", "*sniff* y-you forgot about me...", "*hic* ...i just wanted ONE boop...", "WAAAH. *checks if you're looking* ...WAAAAH.",
+        "you don't even CARE! *peeks* ...do you care?", "i'm a PANDA! i'm supposed to be PROTECTED! *sob*", "*ugly crying* this is your fault and also the bamboo's."],
+  cryAsleep: ["*sniff* ...cried myself to sleep. hope you're happy. *sniffle*", "*sniffle* ...goodnight, cruel world. *zzz*"],
+  missingWake: ["*wakes up* ...where'd you go?", "*yawn* ...oh. you're still not here."],
+  missing: ["i dreamed you booped me. it was nice.", "i'm not mad anymore. i just miss you.", "*looks around* ...hello? anyone?",
+            "i saved you a bamboo. it's a little chewed.", "*sits quietly* ...i'll wait. i'm good at waiting.", "pat me? just one? i'll be good."],
+  reunionMissing: ["YOU'RE BACK!! i'm not crying, YOU'RE crying!", "i knew you'd come back. i totally knew. (i didn't.)", "*happy sniffle* best. pat. EVER."],
+  joy: ["la la la~ best day ever!", "*happy waddle* i'm the luckiest panda alive!", "hehe. you like me. you LIKE me.", "everything is wonderful and so am i.",
+        "*skips* we're friends again! no take-backs!"],
+  eatChat: ["*munch* so anyway, i had this dream about a GIANT bamboo...", "*crunch* i chew 12 hours a day. that's my cardio.",
+            "*nom* this one tastes like... green. 9/10.", "bamboo is a grass, you know. *crunch* i'm basically a lawnmower.",
+            "*munch* don't watch me eat. rude. ...okay you can watch.", "*crunch* sharing is caring. that's why i'm not sharing.",
+            "*nom* your code looks better today. or it's the bamboo talking.", "*munch* did you drink water? i'm eating, YOU drink. teamwork."],
+  typo: ["PFFT. '{w}'? that's not a command, that's a sneeze.", "*wheeze* command not found. neither are your typing skills.",
+         "'{w}' HAHAHA. your fingers tripped. i saw. i'm telling everyone.", "did you just keyboard-smash? iconic."],
+  needSudo: ["permission denied. the computer said no. and honestly? valid.", "you forgot sudo. watch, you're about to type 'sudo !!'. i KNOW you."],
+  forgotSudo: ["'sudo !!' HAHAHA i KNEW it. every. single. time.", "forgot sudo AGAIN. we have a streak going. a sad streak."],
+  fail1: ["bold of you to run that.", "*side-eye* ...and what did we expect?", "error. shocking. truly. (not shocking.)", "red text. my favourite colour. on YOU."],
+  failAgain: ["you ran the SAME thing again? HAHAHA. and it failed again?! plot twist of the century.", "PFFT. same command. same error. same human."],
+  termTantrum: ["STOP. running. the same thing. expecting DIFFERENT results!", "i can't watch this. *covers eyes* ...*peeks* ...STILL failing?!",
+                "read. the. ERROR. it's RIGHT THERE. in RED.", "i'm a BABY panda and even I know that won't work!", "that's it. i'm filing a complaint. against YOU."],
+  segfault: ["SEGFAULT?! *gasp* ...HAHAHA your memory said NOPE.", "core dumped! like my patience. HAHA."],
+  killed: ["it got KILLED?! what did you DO to it?!", "out of memory! you overfed it. like me with bamboo."],
+  danger: ["WAIT WAIT WAIT. rm -rf?! are you SURE?! *hides*", "i'm not looking. i'm not looking. tell me when it's over."],
+  dangerAfter: ["...is everything still there? ...are WE still here?", "*peeks* ...did we survive?"],
+  forcepush: ["--force?! on a {day}?! *GASP*", "FORCE PUSH?! somewhere a teammate just felt a chill."],
+  chmod777: ["777?! you gave EVERYONE the keys! ...even me. *evil grin*"],
+  lazyCommit: ["'{msg}'. that's it? the WHOLE message? future you is going to cry.", "*eye roll* stunning commit message. so detailed. pulitzer-worthy."],
+  vim: ["you opened vim. see you never. *waves goodbye*", "vim?! do you know how to EXIT?! should i call someone?"],
+  clear: ["hiding the evidence? i saw everything. EVERYTHING.", "clear won't clear your conscience."],
+  exit: ["you're leaving? ...fine. go. see if i care. (i care.)"],
+  npmInstall: ["npm install? wake me when it's done downloading the entire internet. *zzz*"],
+  npmDone: ["*wakes up* ...1,438 packages?! for a TODO app?!"],
+  gitStatusRepeat: ["nothing changed. i checked. same as 10 seconds ago.", "git status AGAIN? it's git, not a fortune cookie."],
+  lsRepeat: ["same files. they didn't move. i promise.", "ls ls ls. they're still there. like your bugs."],
+  ctrlc: ["^C?! rage quit? i felt that.", "panic button! hehe."],
+  passProud: ["*nods* acceptable.", "it compiled. i'll allow it."],
+  defendRobot: ["HEY! be nice to the robot! it's trying its best! ...like me!", "RUDE! the robot has feelings. probably. i do. and i'm OFFENDED.",
+                "language! there's a BABY here. me. i'm the baby."],
+  caps: ["INSIDE VOICE! the robot can hear you just fine!", "*covers ears* why are we YELLING?!"],
+  nameCalled: ["y-you said my name! 💕", "*blushes* stop it. ...no, don't stop."],
+  complain: ["'still not working.' wow. so specific. the robot's gonna LOVE that.", "*eye roll* define 'not working'."],
+  complainMany: ["attempt #{n}. we're a team. a TIRED team. HAHA.", "'again' AGAIN? HAHAHA. i love this for us."],
+  fixIt: ["'just fix it.' wow. so detailed. very helpful. 10/10.", "'make it work.' and i'd like to be a dragon. we all have dreams."],
+  manners: ["manners! 10/10 human. the robot blushed.", "you said please! i'm so proud. *sniff*"],
+  fridayDeploy: ["DEPLOY?! ON A FRIDAY?! *gasp* ...i'm not coming to the funeral."],
+  lateNight: ["it's {time}. why are we prompting. go to SLEEP.", "the robot doesn't sleep. YOU do. go."],
+  novel: ["*puts on glasses* ...this prompt is a novel. chapter one:", "that's not a prompt, that's a memoir."],
+  why: ["why? great question. nobody knows. not even the robot.", "*shrugs* the universe is chaos and so is your code."],
+  promptDefault: ["*reads over your shoulder* ...hmm. interesting.", "ooh, what are we asking the robot?"],
+  robotDone: ["your robot's done! go look! *taps screen*", "the robot finished. it's waiting. don't be rude."],
+  robotFailed: ["HAHA the robot failed too! we're ALL failing together!", "even the robot's confused. best. day. ever."],
+  cozy: ["*sits next to you* this is nice. just us.", "i like it when you're here. ☺", "you're warm. well, your screen is. same thing.",
+         "best human. no notes.", "*happy sigh* ...don't go anywhere, okay?"],
+  reunion4: ["y-you came back?! *sniff*", "YOU'RE HERE! i missed you SO much!!", "i forgive you. i forgive you SO much."],
+  reunion3: ["you remembered me!! 💕", "i KNEW you loved me. i knew it."],
+  reunion2: ["...fine. you're forgiven. ONE boop.", "hmph. ...okay that was nice. do it again."],
+  reunion1: ["hiii!! you noticed me!", "yay! play time!"],
+  kiss: ["mwah! 💕", "*blows kiss* you're welcome.", "one kiss. limited edition."],
+  hug: ["hug? hug. HUG.", "come here you. *arms open*"],
+  love: ["i like you. don't make it weird.", "you're my favourite human. don't tell the others.", "*happy panda noises*", "we're best friends now. no take-backs."],
+  hurt: ["w-why would you throw me...? *sniff*", "i thought we were friends... *rubs head*", "that hurt. physically AND emotionally.",
+         "i'm a BABY. babies are not for throwing. *sniffle*"],
+  hurtGentle: ["hmph. that was rude.", "*dusts self off* ...rude."],
+  petAfterHurt: ["...okay. i forgive you. a little.", "*sniff* ...pats help. keep going."],
+  jumpHappy: ["hup!", "boing! hehe", "wheee~"],
+  fellEdge: ["phew... that was SCARY.", "*shaky* ...who moved the edge?!"],
+  leadStart: ["ooh, where are we going?", "holding hands! eee!", "lead the way, captain!"],
+  leadEnd: ["that was fun! again?", "best walk ever.", "*happy sigh* thanks for the walk."],
+  twirlHappy: ["wheee~! again!", "i'm a ballerina panda!", "*twirls* look how graceful i am."],
+  twirlShock: ["w-what just happened? ...hehe?", "WHAT. ...why am i laughing?", "*spins* ...i didn't agree to that. hehe."],
+  chakkar: ["whoa... the room is going round and round...", "chakkar aa raha hai... *wobble* ...hehe?", "why are there three of you? ...hi. hi. hi.",
+            "*sways* i'm fine. the FLOOR is spinning. not me."],
+  chakkarSit: ["*plop* ...i'll just sit here till the world stops.", "okay... no more spinning... *giggles weakly*"],
+  flee: ["WHOA WHOA WHOA—", "the floor is SHRINKING!", "AAAH make it stop!"],
+  fleeSafe: ["phew! who keeps shrinking the floor?!", "*pant pant* ...made it. barely."],
+  grump: ["hmph. make up your mind.", "*stomp stomp* fine. i'll MOVE.", "oh sure, just move my floor. no warning. cool."],
+  boing: ["boing!", "hup! new floor!", "whoa, going up!"],
+  hopDown: ["hup! floor moved.", "*plop*"],
+  idle: ["*stares at your cursor* ...it's plotting something.", "being cute. professionally.", "do you ever just... chew.",
+         "bored. entertain me. or bamboo.", "i'm not judging you. *judges you*"],
+};
+// Speech pacing: things YOU do (click, throw, start patting, terminal events) get an instant answer.
+// Everything else (its own thoughts, moods, continuous patting/hovering) speaks at most once a minute, after a little "thinking".
+const INSTANT = new Set(("boop eyeroll annoyed hmph held thrown wall dizzy hurt hurtGentle petAfterHurt edgeFall edgeBack wake ride shake " +
+  "reunion1 reunion2 reunion3 reunion4 reunionMissing jumpHappy fellEdge leadStart leadEnd twirlHappy twirlShock chakkar chakkarSit flee fleeSafe grump " +
+  "boing hopDown pass fail failSoft water typo needSudo forgotSudo fail1 failAgain termTantrum segfault killed danger dangerAfter forcepush " +
+  "chmod777 lazyCommit vim clear exit npmInstall npmDone gitStatusRepeat lsRepeat ctrlc passProud defendRobot caps nameCalled complain " +
+  "complainMany fixIt manners fridayDeploy lateNight novel why promptDefault robotDone robotFailed").split(" "));
+const SPEECH_GAP = 60;
+let forceSpeech = false;        // panel buttons count as "you did something"
+let bubbleT = 0, lastSpeech = -1e9, thinkTimer = 0, pendingThought = null;
+function showBubble(html, think, secs) { bubble.innerHTML = html; bubble.className = "on" + (think ? " think" : ""); bubbleT = secs; }
+function say(key, ms = 2600, vars, force) {
+  const instant = force ?? (INSTANT.has(key) || forceSpeech);
+  if (!instant && t - lastSpeech < SPEECH_GAP) return false;
+  let txt = LINES[key] ? pick(LINES[key]) : key;
+  if (vars) txt = txt.replace(/\{(\w+)\}/g, (m, k) => vars[k] ?? m);
+  const secs = Math.max(ms, 1800 + txt.length * 60) / 1000;
+  clearTimeout(thinkTimer); lastSpeech = t;
+  if (instant) showBubble(escH(txt), false, secs);
+  else { showBubble('💭 <span class="dots"><i>.</i><i>.</i><i>.</i></span>', true, 9);          // it thinks first
+         thinkTimer = setTimeout(() => showBubble(escH(txt), false, secs), rnd(900, 1700)); }
+  return true;
+}
+function think(txt) {        // an inner thought (mood change): waits for the speech gap, shown in a thought cloud
+  if (t - lastSpeech < SPEECH_GAP) { pendingThought = txt; return; }
+  lastSpeech = t; pendingThought = null; clearTimeout(thinkTimer);
+  showBubble('💭 <span class="dots"><i>.</i><i>.</i><i>.</i></span>', true, 9);
+  thinkTimer = setTimeout(() => showBubble("💭 " + escH(txt), true, 4.5), rnd(900, 1500));
+}
+
+// ---------- feelings ----------
+// Events nudge five emotions; the overall feeling is only re-decided every 10 minutes (30 s in the fast preview),
+// so it doesn't flip-flop. Quick reactions still show instantly, then the face settles back to the feeling.
+const EMO0 = { joy: .55, love: .45, anger: 0, sad: 0, fear: 0 };
+const emo = { ...EMO0 };
+let feeling = "happy", feelingCause = "", lastFeelEval = 0, hurtT = -1e9;
+const FEEL_EVERY = () => mood.speed === "demo" ? 30 : 600;
+function feel(d, cause) { for (const k in d) emo[k] = clamp(emo[k] + d[k], 0, 1); if (cause) feelingCause = cause; }
+function decideFeeling() {
+  return emo.fear > .45 ? "scared" : emo.sad > .42 ? "sad" : emo.anger > .42 ? "grumpy" : emo.love > .62 ? "lovey" : emo.joy > .5 ? "happy" : "calm";
+}
+const THOUGHTS = {
+  happy: ["life is good. bamboo is good. you're... okay.", "i feel bouncy today."],
+  lovey: ["i think i really, really like this human.", "warm fuzzy feeling... is this love? or lunch?"],
+  grumpy: ["still a bit mad about earlier, honestly. ({c})", "i'm not over it. ({c})"],
+  sad: ["why did that happen... ({c})", "i'm a little sad. a pat would fix it. hint hint."],
+  scared: ["that was scary... ({c})", "everything keeps moving. i trust nothing."],
+  calm: ["hmm. peaceful.", "just vibing. like a dumpling."],
+};
+const FEEL_EMOJI = { happy: "😊", lovey: "🥰", grumpy: "😤", sad: "🥺", scared: "😨", calm: "😌" };
+function baseFace() {          // resting face for the current feeling
+  switch (feeling) {
+    case "lovey": return ["content", { blush: 1 }];
+    case "grumpy": return ["neutral", { lidL: .38, lidR: .38, brows: "angry", mouth: "pout" }];
+    case "sad": return ["neutral", { lidL: .25, lidR: .25, brows: "worried", mouth: "wobble", pool: true }];
+    case "scared": return ["innocent", { look: null }];
+    case "calm": return ["content", {}];
+    default: return ["neutral", {}];
+  }
+}
+function setBase() { const [n, x] = baseFace(); setFace(n, x); }
+
+// ---------- particles ----------
+function particle(cls, html, x, y, life = 1600, style = "") {
+  const d = document.createElement("div"); d.className = "p " + cls; d.innerHTML = html;
+  d.style.cssText = `left:${x}px;top:${y}px;` + style; stage.appendChild(d); setTimeout(() => d.remove(), life);
+}
+const HEART = s => `<svg width="${s}" height="${s}" viewBox="-14 -14 28 28"><path d="M0,9 C-16,-6 -9,-19 0,-10 C9,-19 16,-6 0,9 Z" fill="#FF6F91"/></svg>`;
+const LEAF = `<svg width="18" height="10" viewBox="0 0 18 10"><ellipse cx="9" cy="5" rx="9" ry="4" fill="#8ED17A"/></svg>`;
+
+// ---------- world ----------
+const S = { w: innerWidth, h: innerHeight };
+const floorY = () => S.h - 34;
+const winRect = () => { const r = winEl.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top }; };
+addEventListener("resize", () => { S.w = innerWidth; S.h = innerHeight; });
+
+let t = 0;
+const P = { x: S.w * 0.3, y: -200, vx: 0, vy: 0, on: null, flip: 1, sq: 0, sqv: 0, swing: 0, swingv: 0, bounced: false };
+let state = "fall", st = 0, stDur = 0, auto = true, walkTarget = 0, fails = 0, shakeCool = 0;
+setFace("shocked");
+
+function go(s, dur) { state = s; st = 0; stDur = dur || 0; onEnter(s); }
+function onEnter(s) {
+  parts.bamboo.style.display = s === "eat" ? "" : "none";
+  parts.stars.style.display = s === "dizzy" || s === "chakkar" ? "" : "none";
+  switch (s) {
+    case "idle": setBase(); stDur = rnd(3, 5.5); break;
+    case "walk": setBase(); break;
+    case "eat": setFace("content"); stDur = 7; parts.bambooClipRect.setAttribute("y", "200");
+      if (mood.phase === "snack") { stDur = dur().snack; say("eatChat", 3400); } else if (Math.random() < .6) say("eat"); break;
+    case "missing": setFace(pick(["pleading", "puppy", "sniffle"])); stDur = 4.5; if (Math.random() < .6) say("missing", 3200); break;
+    case "joy": setFace(pick(["giggle", "wink", "love"]), { fx: [] }); stDur = 4; walkTarget = rndTarget(); if (Math.random() < .6) say("joy"); break;
+    case "cozy": setFace(Math.random() < .7 ? "content" : "love", { blush: 1, lidL: .3, lidR: .3 }); stDur = 4; if (Math.random() < .55) say("cozy", 3000); break;
+    case "sleep": setFace("asleep"); stDur = 9; break;
+    case "yawn": setFace("sleepy"); stDur = 1.8; say("yawn"); break;
+    case "mischief": { const f = pick(["smug", "wink", "bleh", "sideeye", "smug"]); setFace(f); stDur = 3.2; say(f === "sideeye" ? "sideeye" : "mischief"); break; }
+    case "royal": setFace("royal"); stDur = 4; say("royal", 3000); break;
+    case "pet": setFace("love"); stDur = 2.4; feel({ love: .12, joy: .08, sad: -.15, anger: -.12, fear: -.1 }, "you patted me");
+      if (!petContinuing) say(t - hurtT < 90 ? "petAfterHurt" : "pet", 2600, undefined, true); else say("pet"); break;
+    case "boop": { const r = Math.random(); setFace(r < .55 ? "giggle" : r < .8 ? "wink" : "eyeroll"); stDur = face.name === "eyeroll" ? 1.8 : 1.2; P.sq = .22;
+      feel({ joy: .04 });
+      if (face.name === "eyeroll") say("eyeroll"); else if (Math.random() < .6) say("boop"); if (face.name === "giggle") notes(); break; }
+    case "annoyed": setFace("annoyed"); stDur = 2.6; say("annoyed", 2600); feel({ anger: .15 }, "you kept clicking me"); break;
+    case "hmph": setFace("hmph"); stDur = 2.4; say("hmph"); break;
+    case "held": setFace("shocked"); say("held"); break;
+    case "fall": if (P.jumping) setFace("giggle", { fx: ["sparkle"] }); else if (!P.thrown && !["shocked", "innocent", "smug"].includes(face.name)) setFace("shocked"); break;
+    case "edge": setFace("shocked"); stDur = 1.1; break;
+    case "dizzy": setFace("dizzy"); stDur = 2.4; say("dizzy"); break;
+    case "jump": setFace("giggle"); stDur = .14; break;
+    case "land": stDur = .5; break;
+    case "hurt": setFace("sniffle"); stDur = 4.5; hurtT = t; break;
+    case "lead": setFace("giggle"); break;
+    case "twirl": setFace(twirlKind === "happy" ? "giggle" : "shocked", { fx: twirlKind === "happy" ? ["sparkle"] : ["sweat"] }); stDur = twirlKind === "happy" ? 3.4 : 2.6;
+      if (twirlKind === "happy") say("wheee~!", 1500, undefined, true); break;
+    case "chakkar": setFace("dizzy", { fx: [] }); stDur = 3.6; say("chakkar", 3000); parts.stars.style.display = ""; break;
+    case "flee": setFace("shocked", { fx: ["sweat"] }); say("flee", 1600); feel({ fear: .18 }, "the window shrank under me"); break;
+    case "grump": setFace("annoyed", { fx: [] }); say("grump"); feel({ anger: .1 }, "you squished my window"); break;
+    case "eyeroll": setFace("eyeroll"); stDur = 1.8; break;
+    case "debugFail": fails++; setFace(fails >= 3 ? "gloomy" : "debugging"); stDur = 3.2; say(fails >= 3 ? "failSoft" : "fail", 3200);
+      term(fails >= 3 ? "error[E0308]: mismatched types   (again)" : "error[E0308]: mismatched types\n  --> src/main.rs:42:9", "#FF7A85"); break;
+    case "debugPass": fails = 0; setFace("starstruck"); stDur = 2.6; say("pass", 3000); term("Finished dev [unoptimized] target(s) ✔", "#7CC46A"); break;
+    case "water": setFace("puppy"); stDur = 3.2; say(Math.random() < .5 ? "water" : "waterSad", 3000); break;
+    case "face": stDur = 3; break;
+    case "attention": setFace(Math.random() < .5 ? "pleading" : "innocent", { fx: [] }); stDur = 4; say("attention"); walkTarget = clamp(ptr.x, 80, S.w - 80); break;
+    case "tantrum": setFace("hmph", { eyeL: "squint", eyeR: "squint", mouth: "wail" }); stDur = 3.6; say(tantrumPool || "tantrum", 3000); tantrumPool = null; break;
+    case "laugh": setFace("laugh"); stDur = 2.8; break;
+    case "hide": setFace("shocked", { fx: ["sweat"] }); stDur = 3; break;
+    case "gasp": setFace("shocked"); stDur = 2.2; P.sq = -.2; break;
+    case "sulk": setFace("hmph"); stDur = 4; say("sulk"); break;
+    case "sad": setFace(Math.random() < .5 ? "puppy" : "gloomy"); stDur = 5; say("sad", 3000); break;
+    case "cry": setFace("cry"); stDur = 4.5; say("cry", 2600); break;
+    case "reunion": stDur = 3.2; P.sq = .25; break;
+    case "kiss": setFace("kiss"); stDur = 1.6; say("kiss"); break;
+    case "hug": setFace("missyou", { eye: "open", eyeL: "open", eyeR: "open", mouth: "open" }); stDur = 3; say("hug"); break;
+  }
+}
+function term(line, color) { termOut(line, color); }
+let tantrumPool = null, pendingNext = null;
+function notes() { for (let i = 0; i < 2; i++) setTimeout(() => particle("p-note", pick(["♪", "♫"]), P.x + rnd(-40, 50), P.y - H * .85, 1400), i * 250); }
+
+// ---------- autonomy (real panda nature: lots of eating, food-coma naps, slow) ----------
+function nextBehaviour(prev) {
+  if (prev === "eat" && Math.random() < .6) return go("sleep");
+  if (prev === "sleep") return go("yawn");
+  const w = feeling === "sad" || feeling === "scared" ? [["idle", 40], ["eat", 25], ["sleep", 20], ["walk", 15]]
+          : feeling === "grumpy" ? [["idle", 35], ["walk", 25], ["eat", 25], ["sleep", 15]]
+          : [["walk", 30], ["eat", 28], ["idle", 26], ["sleep", 10], ["mischief", 5], ["royal", 1]];
+  let r = Math.random() * w.reduce((a, b) => a + b[1], 0);
+  for (const [s, n] of w) if ((r -= n) < 0) {
+    if (s === "walk") return startWalk();
+    if (s === "confused") { setFace("confused"); say("confused"); return go("face"); }
+    return go(s);
+  }
+}
+function rndTarget() { const p = platform(); return rnd(p.l + 70, p.r - 70); }
+function platform() { if (P.on === "win") { const r = winRect(); return { l: r.l, r: r.r }; } return { l: 0, r: S.w }; }
+function startWalk(x) {
+  const p = platform();
+  walkTarget = x ?? (P.on === "win" && Math.random() < .45 ? (Math.random() < .5 ? p.l - 40 : p.r + 40)
+                                                            : rnd(Math.max(p.l + 60, P.x - 320), Math.min(p.r - 60, P.x + 320)));
+  go("walk");
+}
+
+// ---------- interaction ----------
+let down = null, ptr = { x: -999, y: -999, vx: 0, vy: 0, t: 0 }, clicks = [], rub = 0, grab = null, jitter = 0, lastSign = 0;
+let rubLast = null, leading = false, petContinuing = false, lastPetEnd = -1e9, hoverT = 0, twirlKind = "happy", twirlDir = 1, lastTwirlEnd = -1e9;
+const circ = { a: null, t: 0, acc: 0 };
+addEventListener("pointermove", e => {
+  const now = performance.now() / 1000, dt = Math.max(1 / 240, now - ptr.t);
+  const vx = (e.clientX - ptr.x) / dt;
+  ptr.vx = lerp(ptr.vx, vx, .35); ptr.vy = lerp(ptr.vy, (e.clientY - ptr.y) / dt, .35);
+  const sgn = Math.sign(e.clientX - ptr.x);
+  if (sgn && sgn !== lastSign && Math.abs(vx) > 900 && Math.hypot(e.clientX - P.x, e.clientY - P.y) < 320) jitter += 1;
+  lastSign = sgn || lastSign;
+  ptr.x = e.clientX; ptr.y = e.clientY; ptr.t = now;
+  // pressed on PiaPia and dragged (any speed) = pick it up
+  if (down && !grab && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) { if (leading) leading = false; startHold(e); }
+  // follow mode (after a double-click): it trots after the pointer; zooming away too fast breaks it off
+  if (leading && !down && state === "lead" && st > .4 && Math.hypot(ptr.vx, ptr.vy) > 2200) endLead("tooFast");
+  if (grab) { P.x = e.clientX - grab.dx; P.y = e.clientY - grab.dy;
+    const sp = Math.hypot(ptr.vx, ptr.vy);                       // count how far the path has turned (smooth circles only)
+    if (sp > 250) { const h = Math.atan2(ptr.vy, ptr.vx); if (P.hd != null) { const d = wrapA(h - P.hd); if (Math.abs(d) < 1.2) P.hacc += d; } P.hd = h; }
+    if (Math.abs(P.hacc) > 3 * Math.PI && !P.dizzyHeld) { P.dizzyHeld = true; setFace("dizzy", { fx: [] }); say("chakkar", 2600); feel({ joy: .03 }, "you spun me around"); } }
+  if (!down && !grab && !winDrag && !rz) trackCircle(e, now);
+  if (winDrag) dragWin(e);
+});
+piaEl.addEventListener("pointerdown", e => { try { piaEl.setPointerCapture(e.pointerId); } catch {} down = { x: e.clientX, y: e.clientY }; });
+piaEl.addEventListener("pointerup", () => { if (grab) release(); else if (down) click(down); down = null; });
+piaEl.addEventListener("dblclick", () => { clearTimeout(jumpTimer); if (P.on && !grab && !leading && !["fall", "held"].includes(state)) startLead(); });
+addEventListener("pointerdown", e => { if (leading && !piaEl.contains(e.target)) endLead(); }, true);   // a click elsewhere ends follow mode
+function startLead() { leading = true; clearTimeout(jumpTimer); attend(true); go("lead"); say("leadStart"); feel({ joy: .1, love: .05 }); }
+function endLead(why) { leading = false; if (P.on && state === "lead") { go("idle"); setFace(why === "tooFast" ? "pleading" : "giggle"); say(why === "tooFast" ? "wait for meee~ too fast!" : "leadEnd", 2400, undefined, true); } }
+// circling the pointer around its belly: one full circle = twirl, keep circling = head spin
+const wrapA = d => ((d + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+function trackCircle(e, now) {
+  if (!P.on || ["held", "fall", "lead", "twirl", "chakkar"].includes(state)) { circ.a = null; circ.acc = 0; return; }
+  const cx = P.x, cy = P.y - H * .2, dx = e.clientX - cx, dy = e.clientY - cy, r = Math.hypot(dx, dy);
+  // only the belly/legs ring counts; circling up on the head is patting instead
+  if (r < W * .08 || r > W * .8 || e.clientY < P.y - H * .52) { if (now - circ.t > .8) { circ.a = null; circ.acc = 0; } return; }
+  const a = Math.atan2(dy, dx);
+  if (circ.a !== null && now - circ.t < .8) { const d = wrapA(a - circ.a);
+    if (Math.sign(d) && Math.sign(d) !== Math.sign(circ.acc) && Math.abs(circ.acc) > 1) circ.acc *= .5;
+    circ.acc += d; }
+  else circ.acc = 0;
+  circ.a = a; circ.t = now;
+  if (Math.abs(circ.acc) >= 1.75 * Math.PI) {
+    twirlDir = Math.sign(circ.acc); circ.acc = 0;
+    if (state === "sleep") say("mmh?! ...was i dancing?", 2000, undefined, true);
+    twirlKind = "happy"; go("twirl");                             // dancing is always happy
+  }
+}
+let jumpTimer = 0;
+piaEl.addEventListener("pointerleave", () => rubLast = null);
+piaEl.addEventListener("pointermove", e => {
+  if (e.buttons || grab) return;
+  const r = piaEl.getBoundingClientRect();
+  const mx = rubLast ? e.clientX - rubLast.x : 0, my = rubLast ? e.clientY - rubLast.y : 0; rubLast = { x: e.clientX, y: e.clientY };
+  if (e.clientY - r.top < r.height * .55 && Math.abs(mx) + Math.abs(my) < 80) rub += Math.abs(mx) + Math.abs(my) * .8;   // rubbing / circling on its head
+  if (rub > 420 && !["pet", "held", "fall", "lead"].includes(state)) { rub = 0; petContinuing = t - lastPetEnd < 3; if (!attend()) go("pet"); }
+});
+function startHold(e) { P.hacc = 0; P.hd = null; P.dizzyHeld = false; clearTimeout(jumpTimer); grab = { dx: e.clientX - P.x, dy: e.clientY - P.y }; P.on = null; P.vx = P.vy = 0; attend(true); go("held"); }
+function release() {
+  grab = null; P.vx = clamp(ptr.vx, -2600, 2600); P.vy = clamp(ptr.vy, -2600, 2600); P.swing = 0;
+  const spd = Math.hypot(P.vx, P.vy);
+  P.thrown = spd > 900 ? "hard" : spd > 450 ? "soft" : false; P.jumping = false;
+  P.spin = P.thrown ? clamp(P.vx * .5 + (Math.random() - .5) * spd * .35, -1400, 1400) : 0; P.rotTotal = 0;
+  if (P.thrown === "hard") { say("thrown", 1200); setFace("shocked"); feel({ fear: .25, sad: .2, anger: .1 }, "you threw me"); }
+  go("fall");
+}
+function click(at) {
+  const now = performance.now(); clicks = clicks.filter(c => now - c < 2000); clicks.push(now);
+  if (state === "sleep" && !mood.phase && mood.stage < 4) { say("wake"); return go("hmph"); }
+  if (clicks.length >= 7) { clicks = []; return go("tantrum"); }
+  if (clicks.length >= 5 || state === "annoyed") { P.sq = .18; return state === "annoyed" ? null : go("annoyed"); }
+  if (attend()) return;
+  if (leading) { endLead(); return; }                                    // a click on it while following = "okay, stop here"
+  if (at && at.y > P.y - H * .17 && P.on && !["jump", "fall", "chakkar"].includes(state)) {   // tapped its feet -> hop!
+    clearTimeout(jumpTimer); jumpTimer = setTimeout(() => { if (P.on && !leading && !grab) go("jump"); }, 300); return; }   // (waits: a double-click means "follow me")
+  if (state === "hug") { say("hug"); return go("pet"); }
+  go("boop");
+}
+let winDrag = null, shake = 0, rz = null, lastWin = null, boingT = -1e9, edgeSpeed = 0;
+const preEl = winEl.querySelector("pre");
+winEl.querySelectorAll(".rz").forEach(h => h.addEventListener("pointerdown", e => {
+  e.stopPropagation(); h.setPointerCapture(e.pointerId);
+  rz = { kind: h.classList.contains("rz-r") ? "r" : h.classList.contains("rz-l") ? "l" : "t", x: e.clientX, y: e.clientY,
+         l: winEl.offsetLeft, top: winEl.offsetTop, w: winEl.offsetWidth, ph: preEl.offsetHeight };
+}));
+addEventListener("pointermove", e => {
+  if (!rz) return;
+  const dx = e.clientX - rz.x, dy = e.clientY - rz.y;
+  if (rz.kind === "r") winEl.style.width = Math.max(170, rz.w + dx) + "px";
+  if (rz.kind === "l") { const nw = Math.max(170, rz.w - dx); winEl.style.width = nw + "px"; winEl.style.left = (rz.l + rz.w - nw) + "px"; }
+  if (rz.kind === "t") { const ph = clamp(rz.ph - dy, 40, 520); preEl.style.height = ph + "px"; winEl.style.top = (rz.top + rz.ph - ph) + "px"; }
+});
+addEventListener("pointerup", () => { rz = null; });
+const bar = winEl.querySelector(".bar");
+bar.addEventListener("pointerdown", e => {
+  winDrag = { x: e.clientX, y: e.clientY, l: winEl.offsetLeft, t: winEl.offsetTop }; bar.setPointerCapture(e.pointerId);
+  if (P.on === "win" && !grab) { attend(true); say("ride", 1400); setFace("giggle"); }
+});
+bar.addEventListener("pointerup", () => { winDrag = null; if (shake > 5000 && P.on === "win") go("dizzy"); shake = 0; });
+function dragWin(e) {
+  const nl = winDrag.l + e.clientX - winDrag.x, nt = winDrag.t + e.clientY - winDrag.y;
+  const dx = nl - winEl.offsetLeft, dy = nt - winEl.offsetTop;
+  winEl.style.left = nl + "px"; winEl.style.top = nt + "px";
+  if (P.on === "win" && !grab) { P.x += dx; P.y += dy; shake += Math.abs(dx) + Math.abs(dy); }
+}
+
+// ---------- mood: lovey-dovey attention roller coaster ----------
+// lonely time grows when you're around but not playing; stages: 0 happy · 1 wants attention · 2 tantrum · 3 sad · 4 crying
+const SPEEDS = { demo: [12, 24, 38, 52], real: [180, 360, 540, 720] };   // seconds of being ignored: 3 min per step (attention, tantrum, sad, cry)
+// after crying: cryNap -> missing (until patted) -> reunion -> joy -> snack (eat + chatter) -> cozy -> normal, then the cycle repeats
+const DUR = { demo: { cryCap: 18, nap: 15, joy: 14, snack: 14, cozy: 12 }, real: { cryCap: 180, nap: 180, joy: 180, snack: 180, cozy: 180 } };   // every phase lasts 3 min
+const mood = { lonely: 0, stage: 0, speed: new URLSearchParams(location.search).has("sim") ? "demo" : "real", clingy: 0, cryT: 0, phase: null, phaseT: 0 };
+const STAGE_NAMES = ["happy 💕", "wants attention 👋", "tantrum 😤", "sad 🥺", "crying 😭"];
+const PHASE_NAMES = { cryNap: "cried to sleep 😴💧", missing: "misses you 🥺💭", joy: "happy happy! 🥰", snack: "snack + chatter 🎋", cozy: "cozy & lovey 💞" };
+const dur = () => DUR[mood.speed];
+function setPhase(ph) { mood.phase = ph; mood.phaseT = t; }
+function stageOf(l) { const th = SPEEDS[mood.speed]; let s = 0; th.forEach((v, i) => { if (l >= v) s = i + 1; }); return s; }
+// any real interaction: returns true if it turned into a reunion
+function attend(quiet) {
+  if (["joy", "snack", "cozy"].includes(mood.phase)) return false;          // already happy: play is just play
+  const was = mood.phase ? 5 : mood.stage;                                    // 5 = woke up missing you
+  mood.lonely = 0; mood.stage = 0; mood.cryT = 0; mood.phase = null;
+  if (was === 0) return false;
+  mood.clingy = 40; setPhase("joy"); feel({ love: .3, joy: .25, sad: -.35, anger: -.3 }, "you came back for me");
+  if (quiet) { say(was === 5 ? "reunionMissing" : "reunion1"); return false; }
+  go("reunion"); mood.reunionFrom = was; mood.phaseT = t + 3.2;
+  if (was === 5) { setFace("sniffle"); say("reunionMissing", 2800); }
+  else if (was === 4) { setFace("sniffle"); say("reunion4", 2600); }
+  else if (was === 3) { setFace("missyou"); say("reunion3"); }
+  else if (was === 2) { setFace("hmph"); say("reunion2", 2600); }
+  else { setFace("giggle"); say("reunion1"); }
+  return true;
+}
+function moodBehaviour() {
+  switch (mood.stage) {
+    case 1: feel({ sad: .05 }, "you were ignoring me"); return go("attention");
+    case 2: feel({ anger: .25 }, "you ignored me"); return go(Math.random() < .6 ? "tantrum" : "sulk");
+    case 3: feel({ sad: .25 }, "you forgot about me"); return go("sad");
+    case 4:
+      if (mood.cryT > dur().cryCap) { setPhase("cryNap"); go("sleep"); stDur = dur().nap; setFace("asleep", { fx: ["tear"] }); return say("cryAsleep", 3200); }
+      return go("cry");
+  }
+}
+
+function skipAhead() {
+  if (mood.phase) { mood.phaseT -= 1e5; st = 1e5; return; }
+  if (mood.stage === 4) { mood.cryT = 1e5; st = 1e5; return; }
+  mood.lonely = SPEEDS[mood.speed][Math.min(3, mood.stage)] + .1;
+}
+// ---------- terminal + Claude prompt reactions ----------
+// The real app gets these from a shell hook (command, exit code, duration) and Claude Code hooks (prompt text, done/failed).
+// Here the terminal is simulated so you can try it.
+const KNOWN = new Set(("ls cd echo cat git cargo make python python3 pytest npm npx pnpm yarn node sudo rm mkdir touch vim vi nano code htop top " +
+  "clear exit ssh docker ros2 colcon pip pip3 apt systemctl cmake gcc g++ grep find chmod cp mv man").split(" "));
+const BUILD = /^(cargo|make|cmake|colcon|gcc|g\+\+|python3?|pytest|npm (run|test)|node|ros2 run)\b/;
+const TS = { fails: [], lastCmd: "", sameFail: 0, needSudo: false, last: [], complaints: 0, mode: "shell" };
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const esc = x => x.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+function termOut(text, color = "#CFC8DA") { const pre = $("#term"); pre.insertAdjacentHTML("beforeend", `<span style="color:${color}">${esc(text)}</span>\n`); pre.scrollTop = 1e9; }
+function react(kind, key, vars, ms = 2800) {          // play a reaction if PiaPia is standing somewhere
+  if (!P.on || state === "held") return;
+  if (kind === "tantrum") { tantrumPool = key; return go("tantrum"); }
+  if (kind === "face") { setFace(vars?.face || "smug"); go("face"); return say(key, ms, vars); }
+  go(kind); say(key, ms, vars);
+}
+function runCommand(raw) {
+  const c = raw.trim(); if (!c) return;
+  termOut("$ " + c, "#F1ECF7");
+  const words = c.split(/\s+/), w = words[0] === "sudo" ? (words[1] || "sudo") : words[0];
+  TS.last.push(c.split(/\s+/).slice(0, 2).join(" ")); TS.last = TS.last.slice(-3);
+  const repeated = n => TS.last.length >= n && TS.last.slice(-n).every(x => x === TS.last[TS.last.length - 1]);
+  const finish = (exit, out, color) => { if (out) termOut(out, color || (exit ? "#FF7A85" : "#CFC8DA")); outcome(c, exit); };
+
+  if (/^sudo\s+!!/.test(c)) { if (TS.needSudo) { TS.needSudo = false; termOut("[sudo] password for you: ********"); return react("laugh", "forgotSudo"); } return finish(0, ""); }
+  if (/^(sudo\s+)?rm\s+-(rf|fr)\b/.test(c)) return react("hide", "danger");
+  if (/push\b.*(--force|\s-f\b)/.test(c)) { termOut("+ 3f2a1b9...8c7d6e5 main -> main (forced update)"); return react("gasp", "forcepush", { day: DAYS[new Date().getDay()] }); }
+  if (/chmod\s+(-R\s+)?777/.test(c)) { pendingNext = () => react("face", "chmod777", { face: "smug" }); return react("gasp", "chmod777"); }
+  const lazy = c.match(/git\s+commit\s+.*-m\s+["']?(fix|wip|asdf|update|stuff|changes|test|\.|aaa+)["']?\s*$/i);
+  if (lazy) { termOut(`[main 1a2b3c4] ${lazy[1]}`); return react("face", "lazyCommit", { face: "eyeroll", msg: lazy[1] }); }
+  if (/^(vim|vi)\b/.test(c)) return react("face", "vim", { face: "shocked" });
+  if (/^clear\b/.test(c)) { $("#term").innerHTML = ""; return react("face", "clear", { face: "smug" }); }
+  if (/^exit\b/.test(c)) return react("face", "exit", { face: "puppy" });
+  if (/^(npm|pnpm|yarn)\s+(i|install)\b/.test(c)) {
+    if (P.on) { go("sleep"); stDur = 4; say("npmInstall", 2600); }
+    return setTimeout(() => { termOut("added 1438 packages in 2m"); if (P.on) { go("face"); setFace("shocked"); say("npmDone"); } }, 4000);
+  }
+  if (/^git\s+status/.test(c)) { termOut("nothing to commit, working tree clean"); if (repeated(2)) react("face", "gitStatusRepeat", { face: "eyeroll" }); return; }
+  if (/^ls\b/.test(c)) { termOut("Cargo.toml  README.md  art/  src/"); if (repeated(3)) react("face", "lsRepeat", { face: "eyeroll" }); return; }
+  if (/^(apt|systemctl|dnf|pacman)\b/.test(c)) { TS.needSudo = true; return finish(100, "E: Could not open lock file - open (13: Permission denied)"), react("face", "needSudo", { face: "smug" }); }
+  if (/^git\s+push\b/.test(c)) return Math.random() < .5 ? finish(1, "! [rejected]        main -> main (fetch first)") : finish(0, "To github.com:you/piapia.git\n   1a2b3c4..5d6e7f8  main -> main");
+  if (BUILD.test(c)) {
+    termOut("   Compiling... (PiaPia is watching)", "#9C93AA");
+    if (P.on) { setFace("debugging"); go("face"); stDur = 1.6; }
+    return setTimeout(() => {
+      const r = Math.random(), recent = TS.fails.filter(x => t - x < 600).length;
+      if (recent >= 2 && r < .4) return finish(0, "    Finished dev [unoptimized] target(s) in 3.21s", "#7CC46A");
+      if (r < .55) return finish(1, "error[E0308]: mismatched types\n  --> src/main.rs:42:9");
+      if (r < .68) return finish(139, "Segmentation fault (core dumped)");
+      if (r < .74) return finish(137, "Killed");
+      finish(0, "    Finished dev [unoptimized] target(s) in 2.87s", "#7CC46A");
+    }, 1500);
+  }
+  if (!KNOWN.has(w)) return finish(127, `zsh: command not found: ${w}`);
+  finish(0, "");
+}
+function outcome(cmd, exit) {
+  if (exit === 127) return react("laugh", "typo", { w: cmd.split(/\s+/)[0] });
+  if (exit === 130) return react("face", "ctrlc", { face: "eyeroll" });
+  if (exit === 0) {
+    const recent = TS.fails.filter(x => t - x < 600).length; TS.fails = []; TS.sameFail = 0;
+    if (recent >= 2) return go("debugPass");
+    if (/^(cargo|make|cmake|colcon|gcc|pytest)/.test(cmd) && Math.random() < .5) react("face", "passProud", { face: "proud" });
+    return;
+  }
+  if (exit === 100) return;                                         // permission denied handled above
+  TS.fails.push(t); TS.sameFail = cmd === TS.lastCmd ? TS.sameFail + 1 : 1; TS.lastCmd = cmd;
+  const recent = TS.fails.filter(x => t - x < 600).length;
+  if (exit === 139) { pendingNext = () => react("laugh", "segfault"); return react("gasp", "segfault"); }
+  if (exit === 137) return react("gasp", "killed");
+  if (recent >= 6) { setFace("gloomy"); go("face"); stDur = 3.5; return say("failSoft", 3500); }   // wisdom: real struggle -> snark softens
+  if (TS.sameFail >= 3) return react("tantrum", "termTantrum");                                   // tantrum ON you
+  if (TS.sameFail === 2) return react("laugh", "failAgain");
+  react("face", "fail1", { face: Math.random() < .5 ? "sideeye" : "smug" });
+}
+function runPrompt(p) {
+  p = p.trim(); if (!p) return;
+  termOut("claude> " + p, "#F0A889");
+  const letters = (p.match(/[a-z]/gi) || []).length, caps = (p.match(/[A-Z]/g) || []).length / Math.max(1, letters);
+  const now = new Date(), h = now.getHours(), time = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  if (/\b(stupid|dumb|idiot|useless|wtf|shit|fuck|damn|trash|garbage)\b/i.test(p)) react("tantrum", "defendRobot");
+  else if (caps > .6 && letters > 6) react("gasp", "caps");
+  else if (/\b(piapia|cute panda|love you|good (panda|baby))\b/i.test(p)) { react("face", "nameCalled", { face: "love" }); }
+  else if (/\b(still|again|not working|doesn'?t work|same error|broken)\b/i.test(p)) { TS.complaints++;
+    TS.complaints >= 3 ? react("laugh", "complainMany", { n: TS.complaints + 1 }) : react("face", "complain", { face: "eyeroll" }); }
+  else if (/\b(just fix|fix it|make it work)\b/i.test(p)) react("face", "fixIt", { face: "eyeroll" });
+  else if (/\b(please|pls|thank|thanks|ty)\b/i.test(p)) react("face", "manners", { face: "love" });
+  else if (/(ship it|lgtm|deploy|prod)/i.test(p) && now.getDay() === 5) react("gasp", "fridayDeploy");
+  else if (h < 5) react("face", "lateNight", { face: "sleepy", time });
+  else if (p.length > 300) react("face", "novel", { face: "debugging" });
+  else if (/\bwhy\b/i.test(p)) react("face", "why", { face: "confused" });
+  else react("face", "promptDefault", { face: "content" });
+  setTimeout(() => {                                               // the "robot" answers a bit later
+    if (Math.random() < .3) { termOut("claude: ✗ tool call failed: cargo test (exit 101)", "#FF7A85"); react("laugh", "robotFailed"); }
+    else { termOut("claude: ✓ done", "#7CC46A"); react("face", "robotDone", { face: "giggle" }); }
+  }, 4200);
+}
+const cmdEl = $("#cmd"), modeBtn = $("#modeBtn");
+cmdEl.addEventListener("keydown", e => {
+  e.stopPropagation();
+  if (e.key === "c" && e.ctrlKey) { termOut("^C"); outcome("^C", 130); cmdEl.value = ""; e.preventDefault(); return; }
+  if (e.key !== "Enter") return;
+  const v = cmdEl.value; cmdEl.value = "";
+  TS.mode === "claude" ? runPrompt(v) : runCommand(v);
+});
+modeBtn.addEventListener("pointerdown", e => e.stopPropagation());
+modeBtn.onclick = () => { TS.mode = TS.mode === "shell" ? "claude" : "shell"; modeBtn.textContent = "mode: " + TS.mode; modeBtn.classList.toggle("claude", TS.mode === "claude");
+  $("#promptSym").textContent = TS.mode === "claude" ? "claude>" : "$"; cmdEl.placeholder = TS.mode === "claude" ? "try: why is this STILL not working" : "try: sl · cargo build · git push --force"; cmdEl.focus(); };
+[["sl", 0], ["cargo build", 0], ["sudo apt install btop", 0], ["apt install btop", 0], ["sudo !!", 0], ["git push --force", 0], ["rm -rf build/", 0],
+ ["git commit -m \"fix\"", 0], ["vim main.rs", 0], ["npm install", 0], ["git status", 0], ["chmod 777 -R .", 0], ["clear", 0],
+ ["why is this STILL not working", 1], ["please fix the tests", 1], ["just fix it", 1], ["you stupid robot", 1], ["WHY IS IT BROKEN", 1], ["piapia you're cute", 1]]
+ .forEach(([txt, isPrompt]) => { const b = document.createElement("button"); b.textContent = (isPrompt ? "claude> " : "$ ") + txt;
+   b.onclick = () => isPrompt ? runPrompt(txt) : runCommand(txt); $("#tries").appendChild(b); });
+
+// ---------- panel ----------
+const B = [["Auto", () => { auto = !auto; }], ["Walk", () => startWalk()], ["Eat bamboo", () => go("eat")], ["Nap", () => go("sleep")],
+  ["Mischief", () => go("mischief")], ["Royal", () => go("royal")], ["Jump", () => go("jump")], ["Pet", () => go("pet")],
+  ["Blow kiss", () => go("kiss")], ["Ignore me (skip ahead)", skipAhead],
+  ["Build fails", () => go("debugFail")], ["Build passes", () => go("debugPass")], ["Water time", () => go("water")]];
+B.forEach(([n, f]) => { const b = document.createElement("button"); b.textContent = n; if (n === "Auto") b.id = "autoBtn";
+  b.onclick = () => { if (n !== "Auto" && !n.startsWith("Ignore") && (P.on === null || state === "held")) return; forceSpeech = true; f(); forceSpeech = false; render(); }; $("#btns").appendChild(b); });
+Object.keys(EXPR).forEach(n => { const b = document.createElement("button"); b.textContent = n;
+  b.onclick = () => { if (!P.on) return; forceSpeech = true; setTimeout(() => forceSpeech = false, 0); setFace(n); go("face"); const k = { eyeroll: "eyeroll", sideeye: "sideeye", annoyed: "annoyed", hmph: "hmph",
+    love: "pet", dizzy: "dizzy", royal: "royal", smug: "mischief", puppy: "waterSad", confused: "confused", debugging: "fail", gloomy: "failSoft",
+    starstruck: "pass", innocent: "held", sleepy: "yawn", bleh: "mischief", wink: "boop", giggle: "boop" }[n]; if (k) say(k); if (n === "giggle") notes(); };
+  $("#faces").appendChild(b); });
+$("#realtime").onchange = e => { mood.speed = e.target.checked ? "demo" : "real"; };
+function render() { const a = $("#autoBtn"); a.classList.toggle("on", auto); a.textContent = auto ? "Auto: on" : "Auto: off"; }
+render();
+
+// ---------- main loop ----------
+let blinkIn = rnd(2, 4.5), blink = 0, last = performance.now();
+function frame(now) {
+  const dt = Math.min(.033, (now - last) / 1000); last = now; t += dt; st += dt;
+  update(dt); pose(dt);
+  if (!FREEZE || t < FREEZE) requestAnimationFrame(frame);
+}
+
+function update(dt) {
+  const fy = floorY();
+  if (bubbleT > 0 && (bubbleT -= dt) <= 0) bubble.classList.remove("on");
+  rub = Math.max(0, rub - dt * 180); jitter = Math.max(0, jitter - dt * 2.5); shakeCool -= dt;
+  if (jitter > 6 && shakeCool < 0 && P.on && ["idle", "walk", "face"].includes(state)) { jitter = 0; shakeCool = 8; say("shake"); go("eyeroll"); }
+
+  // loneliness only grows while you're around (cursor moved recently) and not playing
+  const present = performance.now() / 1000 - ptr.t < (mood.speed === "demo" ? 600 : 300);
+  if (present && !mood.phase && !["held", "pet", "reunion", "hug"].includes(state)) mood.lonely += dt;
+  if (mood.stage === 4 && state === "cry") mood.cryT += dt;
+  mood.clingy -= dt;
+  const ns = stageOf(mood.lonely);
+  if (!mood.phase && ns !== mood.stage) { mood.stage = ns; if (P.on && !["held", "fall", "sleep"].includes(state)) moodBehaviour(); }
+  const pct = mood.phase === "missing" || mood.phase === "cryNap" ? 12 : mood.phase ? 100 : 100 - mood.lonely / SPEEDS[mood.speed][3] * 100;
+  $("#moodfill").style.width = clamp(pct, 4, 100) + "%";
+  $("#moodfill").style.background = ["linear-gradient(90deg,#FF6F91,#FFB3C6)", "linear-gradient(90deg,#FFB347,#FFD27F)",
+    "linear-gradient(90deg,#FF5A6E,#FF9A8B)", "linear-gradient(90deg,#8E9BD8,#B8C2F0)", "linear-gradient(90deg,#5FB4E8,#A8DEFF)"][mood.stage];
+  $("#moodname").textContent = mood.phase ? PHASE_NAMES[mood.phase] : STAGE_NAMES[mood.stage];
+  if (mood.phase === "missing" || mood.phase === "cryNap") $("#moodfill").style.background = "linear-gradient(90deg,#B39DDB,#D7C8F0)";
+  // cursor resting near a happy PiaPia -> it asks for a hug
+  if (Math.hypot(ptr.x - P.x, ptr.y - (P.y - H * .5)) < W * .9 && !down) hoverT += dt; else hoverT = 0;
+  if (hoverT > 60 && mood.stage === 0 && !mood.phase && P.on && state === "idle") { hoverT = 0; go("hug"); }
+  // feelings: drift back to calm slowly, re-decide only every 10 min (30 s in the fast preview)
+  for (const k in emo) emo[k] += (EMO0[k] - emo[k]) * dt / (FEEL_EVERY() * 3);
+  if (t - lastFeelEval > FEEL_EVERY()) { lastFeelEval = t; const nf = decideFeeling();
+    if (nf !== feeling) { feeling = nf; think(pick(THOUGHTS[nf]).replace("{c}", feelingCause || "for no reason")); if (["idle", "walk"].includes(state)) setBase(); } }
+  if (pendingThought && t - lastSpeech >= SPEECH_GAP) think(pendingThought);
+  const nextIn = Math.max(0, Math.ceil(FEEL_EVERY() - (t - lastFeelEval)));
+  $("#feel").innerHTML = `feeling: <b>${feeling} ${FEEL_EMOJI[feeling]}</b>${feelingCause && feeling !== "happy" && feeling !== "calm" ? " (" + escH(feelingCause) + ")" : ""}` +
+    ` · re-thinks in ${nextIn}s<br><span style="font-size:11px;color:#9A8A96">joy ${emo.joy.toFixed(2)} · love ${emo.love.toFixed(2)} · anger ${emo.anger.toFixed(2)} · sad ${emo.sad.toFixed(2)} · fear ${emo.fear.toFixed(2)}</span>`;
+
+  if (state === "held") {
+    const target = clamp(-ptr.vx * .022, -38, 38);
+    P.swingv += ((target - P.swing) * 60 - P.swingv * 7) * dt; P.swing += P.swingv * dt;
+    parts.stars.style.display = P.dizzyHeld ? "" : "none";
+    if (P.dizzyHeld) return;
+    if (st > 1 && face.name === "shocked") setFace("innocent");
+    if (st > 4 && face.name === "innocent") { setFace("content", { mouth: "smirk" }); say("heldLong"); }
+    return;
+  }
+  P.swing = lerp(P.swing, 0, dt * 10);
+
+  if (!P.on || state === "fall") {
+    if (state !== "fall" && state !== "jump") go("fall");
+    if (state === "fall") {
+      const py = P.y;
+      P.vy += 2400 * dt; P.x += P.vx * dt; P.y += P.vy * dt;
+      if (P.spin) { P.rot = (P.rot || 0) + P.spin * dt; P.rotTotal += Math.abs(P.spin * dt); P.spin *= 1 - dt * .25; }
+      P.sq = lerp(P.sq, -clamp(Math.abs(P.vy) / 7000, 0, .14), dt * 12);
+      if (P.x < 55) { P.x = 55; wallHit(); } if (P.x > S.w - 55) { P.x = S.w - 55; wallHit(); }
+      if (P.y - FOOT < 0 && P.vy < 0) P.vy *= -.3;
+      const w = winRect();
+      let land = null;
+      if (P.vy > 0 && P.x > w.l + 6 && P.x < w.r - 6 && py <= w.t + 1 && P.y >= w.t) land = ["win", w.t];
+      else if (P.y >= fy) land = ["floor", fy];
+      if (land) {
+        P.y = land[1];
+        if (P.vy > 1100 && !P.bounced) { P.vy = -P.vy * .28; P.vx *= .5; P.bounced = true; P.sq = .3; P.spin = (P.spin || 0) * -.6; return; }
+        const impact = P.vy; P.bounced = false; P.on = land[0]; P.vx = 0; P.vy = 0;
+        P.sq = clamp(impact / 3200, .06, .34);
+        const thrown = P.thrown, jumped = P.jumping, fellEdge = P.fellEdge;
+        P.thrown = false; P.jumping = false; P.fellEdge = false;
+        const spun = (P.rotTotal || 0) > 420 || P.dizzyHeld;            // tumbled / swung around -> chakkar
+        P.rotTotal = 0; P.spin = 0; P.dizzyHeld = false; P.rot = wrapA((P.rot || 0) * Math.PI / 180) * 180 / Math.PI;
+        if (spun) { P.afterChakkar = thrown === "hard" ? "hurt" : null; if (thrown === "hard") feel({ sad: .15 }, "you threw me"); go("chakkar"); }
+        else if (jumped) { go("land"); setFace("giggle"); notes(); }                                  // a jump lands happy
+        else if (thrown === "hard") { if (impact > 1500) { go("dizzy"); pendingNext = () => { go("hurt"); say("hurt", 3200); }; }
+                                      else { go("hurt"); say("hurt", 3200); } feel({ sad: .2 }, "you threw me"); }
+        else if (thrown === "soft") { go("land"); setFace("hmph"); say("hurtGentle"); feel({ anger: .05 }); }
+        else if (impact > 1500) go("dizzy");
+        else { go("land"); if (fellEdge) { setFace("shocked", { fx: ["sweat"] }); say("fellEdge"); feel({ fear: .15 }, "i fell off a window"); } }
+      }
+      return;
+    }
+  }
+
+  const wNow = winRect();
+  if (P.on === "win") {
+    const w = wNow, half = W * .26, prev = lastWin || w;
+    edgeSpeed = Math.max(Math.abs(w.l - prev.l), Math.abs(w.r - prev.r)) / Math.max(dt, 1 / 120);
+    if (rz && rz.kind === "t" && Math.abs(w.t - P.y) > .5) {            // window height changed under it
+      if (w.t < P.y) { P.y = w.t; if (t - boingT > .45) { boingT = t; P.on = null; P.jumping = true; P.vy = -420; P.sq = .25; say("boing"); go("fall"); lastWin = w; return; } }
+      else { P.on = null; P.jumping = true; P.vy = -220; say("hopDown"); go("fall"); lastWin = w; return; }
+    } else if (Math.abs(P.y - w.t) > 2) P.y = w.t;
+    // window got narrower: fast = run in fear, slow = stomp over grumpily
+    if (rz && (P.x < w.l + half || P.x > w.r - half) && !["flee", "grump", "held"].includes(state)) go(edgeSpeed > 500 ? "flee" : "grump");
+    const off = P.x < w.l - 4 || P.x > w.r + 4;
+    if (off && !(state === "flee" && st < .35) && state !== "edge") { P.on = null; P.fellEdge = true; go("fall"); lastWin = w; return; }
+  } else P.y = fy;
+  lastWin = wNow;
+
+  if (leading && state !== "lead") leading = false;
+  switch (state) {
+    case "walk": {
+      const dir = Math.sign(walkTarget - P.x) || 1; P.flip = dir;
+      P.x += dir * 72 * dt;
+      if (Math.random() < dt * .9) particle("p-pia", "pia", P.x - dir * 30, P.y - 12, 1100);
+      const p = platform();
+      if (P.on === "win" && (P.x < p.l + 8 || P.x > p.r - 8)) { go("edge"); break; }
+      if (Math.abs(walkTarget - P.x) < 4) go("idle");
+      break;
+    }
+    case "flee": case "grump": {
+      const w = winRect(), half = W * .26, safeX = clamp(P.x, w.l + half + 6, w.r - half - 6), dir = Math.sign(safeX - P.x);
+      const gap = Math.abs(safeX - P.x), spd = state === "flee" ? clamp(gap * 9, 380, 1400) : clamp(gap * 4, 80, 320);   // the further behind, the harder it runs
+      if (dir) { P.flip = dir; P.x += dir * Math.min(spd * dt, Math.abs(safeX - P.x)); }
+      if (!rz && !dir && st > .4) { if (state === "flee") { setFace("shocked", { fx: ["sweat"] }); say("fleeSafe"); } go("idle"); }
+      if (rz && !dir) st = Math.min(st, .3);
+      break; }
+    case "lead": {
+      if (performance.now() / 1000 - ptr.t > 8) { endLead(); break; }          // you stopped moving for a while
+      const p = platform(), tx = clamp(ptr.x, W * .3, S.w - W * .3), dx = tx - P.x;            // follows you even past a window's edge...
+      if (P.on === "win" && (P.x < p.l + 8 || P.x > p.r - 8) && Math.abs(dx) > 30) { leading = false; P.mustSlip = true; go("edge"); stDur = .7; break; }   // ...and slips off it
+      if (Math.abs(dx) > 10) { P.flip = Math.sign(dx); P.x += Math.sign(dx) * Math.min(Math.abs(dx) * 3, 170) * dt; }
+      if (Math.random() < dt * .6) particle("p-note", pick(["♪", "♫"]), P.x + rnd(-30, 30), P.y - H * .9, 1300);
+      break; }
+    case "twirl": {
+      const R = W * .55, p = platform();
+      if (st < dt * 1.5) P.twC = clamp(P.x, p.l + R + W * .3, p.r - R - W * .3);
+      const pr = clamp(st / stDur, 0, 1), e = pr < .5 ? 2 * pr * pr : 1 - Math.pow(-2 * pr + 2, 2) / 2;
+      P.twA = e * 2 * Math.PI * 2 * twirlDir;                       // two laps round a little circle
+      const nx = P.twC + R * Math.sin(P.twA) - R * Math.sin(0);
+      if (Math.abs(nx - P.x) > .2) P.flip = Math.sign(nx - P.x); P.x = nx;
+      if (st > stDur) { lastTwirlEnd = t; P.twA = 0;
+        if (twirlKind === "happy") { setFace("giggle"); notes(); say("twirlHappy"); feel({ joy: .12 }); go("land"); stDur = 1.2; }
+        else { go("laugh"); setFace("laugh", { brows: "confused", fx: ["q"] }); say("twirlShock"); feel({ joy: .05, fear: .04 }); }
+        break; }
+      if (twirlKind === "happy" && Math.random() < dt * 7)
+        particle(Math.random() < .5 ? "p-heart" : "p-note", Math.random() < .5 ? HEART(rnd(12, 20)) : pick(["♪", "♫", "✦"]), P.x + rnd(-W * .45, W * .45), P.y - H * rnd(.3, .95), 1300);
+      break; }
+    case "chakkar": {                       // dizzy stagger: little wobbly steps one way then the other
+      P.x += Math.sin(st * 3.2) * 38 * dt;
+      if (st > stDur) { lastTwirlEnd = t; P.sq = .3;
+        if (P.afterChakkar === "hurt") { P.afterChakkar = null; go("hurt"); say("hurt", 3200); }
+        else { go("laugh"); setFace("laugh", { brows: "confused", fx: ["q"] }); say("chakkarSit", 2600); stDur = 2.4; } }
+      break; }
+    case "hurt":
+      if (Math.random() < dt * .5) particle("p-word", pick(["*sniff*", "..."]), P.x + rnd(-40, 40), P.y - H * .95, 1300);
+      if (st > stDur) end(); break;
+    case "edge":
+      if (st > stDur) {
+        if (!P.mustSlip && Math.random() < .35) { say("edgeBack", 1600); setFace("smug"); const p = platform(); startWalk(P.x < (p.l + p.r) / 2 ? P.x + 140 : P.x - 140); }
+        else { P.mustSlip = false; say("edgeFall", 1400); P.on = null; P.fellEdge = true; P.vx = P.flip * 120; P.vy = -120; P.x += P.flip * 10; go("fall"); }
+      }
+      break;
+    case "jump":
+      P.sq = .25;
+      if (st > stDur) { P.on = null; P.jumping = true; P.vy = -880; P.vx = rnd(-60, 60); P.sq = -.15; say("jumpHappy", 1200); go("fall"); }
+      break;
+    case "eat":
+      if (mood.phase === "snack" && st > 3 && Math.random() < dt * .28) say("eatChat", 3400);
+      if (Math.random() < dt * 1.6) particle("p-leaf", LEAF, P.x + rnd(-20, 30), P.y - H * .6, 1300, `--dx:${rnd(-40, 40)}px`);
+      if (st > stDur) end();
+      break;
+    case "sleep": {            // real snoring: 3 s breath cycle, "Zzz" on every exhale, a snore now and then
+      const cyc = Math.floor(t / 3);
+      if (cyc !== P.snoreCyc) { P.snoreCyc = cyc;
+        particle("p-z", cyc % 3 === 2 ? "*snore~*" : "Zzz", P.x + W * .12, P.y - H * .95, 2200, cyc % 3 === 2 ? "font-size:16px" : "font-size:26px"); }
+      if (st > stDur) end();
+      break; }
+      break;
+    case "pet":
+      if (Math.random() < dt * 5) particle("p-heart", HEART(rnd(14, 26)), P.x + rnd(-W * .3, W * .3), P.y - H * rnd(.8, 1), 1500);
+      if (st > stDur) { lastPetEnd = t; end(); }
+      break;
+    case "attention": {
+      const dir = Math.sign(walkTarget - P.x);
+      if (Math.abs(walkTarget - P.x) > 60) { P.flip = dir; P.x += dir * 95 * dt; }
+      if (st > stDur) end(); break; }
+    case "tantrum":
+      if (Math.random() < dt * 3) particle("p-word", pick(["hmph!", "stomp!", "😤"]), P.x + rnd(-60, 60), P.y - H * rnd(.6, .9), 1200);
+      if (st > stDur) end(); break;
+    case "cry":
+      if (Math.random() < dt * 9) particle("p-tear", `<svg width="10" height="14" viewBox="0 0 10 14"><path d="M5,0 Q0,8 5,13 Q10,8 5,0Z" fill="#9FD8FF"/></svg>`,
+        P.x + (Math.random() < .5 ? -1 : 1) * W * .22, P.y - H * .55, 900, `--dx:${rnd(-50, 50)}px`);
+      if (Math.random() < dt * .5) particle("p-word", pick(["*sniff*", "*hic*", "waah"]), P.x + rnd(-50, 50), P.y - H * .95, 1200);
+      if (st > stDur) end(); break;
+    case "reunion": {
+      const from = mood.reunionFrom;
+      if (from >= 3 && st > 1.1 && face.name === "sniffle") { setFace("missyou"); say("reunion4", 2400); }
+      if (from === 2 && st > 1.4 && face.name === "hmph") setFace("giggle");
+      if (st > .9 && Math.random() < dt * 9) particle("p-heart", HEART(rnd(16, 30)), P.x + rnd(-W * .4, W * .4), P.y - H * rnd(.7, 1.05), 1500);
+      if (st > 1.1 && st < 1.15 && from >= 3) { P.on = null; P.jumping = true; P.vy = -560; P.sq = -.15; }
+      if (st > stDur) end(); break; }
+    case "kiss":
+      if (st > .7 && !P.kissed) { P.kissed = true; const k = document.createElement("div"); k.className = "p p-kiss"; k.innerHTML = HEART(26);
+        k.style.left = (P.x + 10) + "px"; k.style.top = (P.y - H * .6) + "px"; stage.appendChild(k);
+        requestAnimationFrame(() => requestAnimationFrame(() => { k.style.left = ptr.x + "px"; k.style.top = ptr.y + "px"; k.style.opacity = "0"; }));
+        setTimeout(() => k.remove(), 1000); }
+      if (st > stDur) { P.kissed = false; end(); } break;
+    case "laugh":
+      if (Math.random() < dt * 4) particle("p-word", pick(["HAHA", "PFFT", "lol", "hehe", "😂"]), P.x + rnd(-W * .4, W * .4), P.y - H * rnd(.7, 1), 1200);
+      if (st > stDur) end(); break;
+    case "hide":
+      if (st > 1.8 && !P.peeked) { P.peeked = true; say("dangerAfter", 2200); }
+      if (st > stDur) { P.peeked = false; end(); } break;
+    case "joy": {
+      const dir = Math.sign(walkTarget - P.x) || 1; P.flip = dir; P.x += dir * 105 * dt;
+      if (Math.abs(walkTarget - P.x) < 6) walkTarget = rndTarget();
+      if (Math.random() < dt * 1.2) particle(Math.random() < .5 ? "p-note" : "p-heart", Math.random() < .5 ? pick(["♪", "♫"]) : HEART(rnd(12, 20)), P.x + rnd(-40, 40), P.y - H * rnd(.8, 1), 1400);
+      if (st > stDur) end(); break; }
+    case "missing":
+      if (Math.random() < dt * .4) particle("p-word", pick(["...", "*sigh*", "💭"]), P.x + rnd(-40, 40), P.y - H * .95, 1300);
+      if (st > stDur) end(); break;
+    case "cozy":
+      if (Math.random() < dt * .9) particle("p-heart", HEART(rnd(10, 18)), P.x + rnd(-40, 40), P.y - H * rnd(.85, 1), 1500);
+      if (st > stDur) end(); break;
+    case "hug":
+      if (Math.random() < dt * 2) particle("p-heart", HEART(rnd(12, 20)), P.x + rnd(-40, 40), P.y - H * rnd(.85, 1), 1400);
+      if (st > stDur) end(); break;
+    case "debugPass": if (st > .3 && st < .35) { P.on = null; P.jumping = true; P.vy = -700; P.sq = -.15; } if (st > stDur) end(); break;
+    case "idle":
+      if (Math.random() < dt * .05) say("idle", 2600);
+      if (st > stDur) end(); break;
+    default:
+      if (stDur && st > stDur) end();
+  }
+}
+function end() {
+  const prev = state, d = dur(), age = t - mood.phaseT;
+  if (pendingNext) { const f = pendingNext; pendingNext = null; return f(); }
+  if (mood.phase === "cryNap") { setPhase("missing"); go("yawn"); setFace("sniffle"); return say("missingWake", 2600); }
+  if (mood.phase === "missing") return go("missing");
+  if (mood.phase === "joy") { if (age > d.joy) { setPhase("snack"); return go("eat"); } return go("joy"); }
+  if (mood.phase === "snack") { setPhase("cozy"); return go("cozy"); }
+  if (mood.phase === "cozy") { if (age > d.cozy) { mood.phase = null; mood.lonely = 0; say("love", 2600); return go("kiss"); } return go("cozy"); }
+  if (mood.stage > 0) return moodBehaviour();
+  if (mood.clingy > 0 && Math.random() < .5) { if (Math.random() < .4) return go("kiss"); return startWalk(clamp(ptr.x, 80, S.w - 80)); }
+  if (auto) { if ((feeling === "lovey" || feeling === "happy") && Math.random() < .05) { say("love", 2600); return go("kiss"); } nextBehaviour(prev); }
+  else { go("idle"); stDur = 9e9; }
+}
+function wallHit() { if (Math.abs(P.vx) > 650) { say("wall", 1800); setFace("shocked"); P.sq = -.3; P.spin = (P.spin || 0) * -.7 + P.vy * .3; } P.vx *= -.35; }
+
+// ---------- posing ----------
+const setT = (k, v) => parts[k].setAttribute("transform", v);
+const show = (k, on) => { parts[k].style.display = on ? "" : "none"; };
+function lidPath(cx, cy, r, l) {
+  const top = cy - r - 8, e = cy - r + 2 * r * l;
+  return [`M${cx - r - 8},${top} L${cx + r + 8},${top} L${cx + r + 8},${e} Q${cx},${e + r * .32} ${cx - r - 8},${e} Z`,
+          `M${cx - r - 2},${e} Q${cx},${e + r * .32} ${cx + r + 2},${e}`];
+}
+function pose(dt) {
+  if (state !== "fall") { P.sqv += (-P.sq * 260 - P.sqv * 14) * dt; P.sq += P.sqv * dt; }
+  let rock = 0, bob = 0, legL = [0, 0, 0], legR = [0, 0, 0], armL = 0, armR = 0, headR = 0, headY = 0,
+      earL = Math.sin(t * 1.3) * 2, earR = -Math.sin(t * 1.1) * 2, breathe = Math.sin(t * 2.2) * .012;
+
+  switch (state) {
+    case "walk": { const s = Math.sin(t * 9.5);
+      rock = s * 6; bob = -Math.abs(s) * 5; headR = -s * 2.5;
+      legL = [0, -Math.max(0, s) * 9, -s * 4]; legR = [0, -Math.max(0, -s) * 9, -s * 4];
+      armL = s * 14; armR = s * 14; earL = s * 6; earR = s * 6; break; }
+    case "edge": { const f = Math.sin(t * 22); rock = P.flip * (8 + f * 5); armL = 80 + f * 22; armR = -80 + f * 22; headR = P.flip * 6; break; }
+    case "fall":
+      if (P.jumping) { armL = 140 + Math.sin(t * 10) * 8; armR = -140 - Math.sin(t * 10) * 8; legL = [6, -10, -18]; legR = [-6, -10, 18]; earL = 8; earR = -8; }  // happy jump
+      else { armL = 100 + Math.sin(t * 18) * 14; armR = -100 - Math.sin(t * 18) * 14;                                                       // scary fall
+        legL = [0, -6, Math.sin(t * 16) * 18]; legR = [0, -6, -Math.sin(t * 16) * 18]; earL = -14; earR = 14; }
+      break;
+    case "held": { const k = Math.sin(t * 13);
+      if (P.dizzyHeld) { const sp = parts.stars.children; headR = Math.sin(t * 4) * 10;
+        for (let i = 0; i < 3; i++) { const b = t * 5 + i * 2.094; sp[i].setAttribute("transform", `translate(${200 + Math.cos(b) * 110} ${60 + Math.sin(b) * 20})`); } }
+      legL = [0, k * 5, k * 22]; legR = [0, -k * 5, -k * 22]; armL = 30 + k * 10; armR = -30 + k * 10; earL = -8; earR = 8; break; }
+    case "eat": { const chomp = (t * 2.6) % 1 < .5;
+      bob = 10; legL = [-14, -10, -24]; legR = [14, -10, 24];
+      armL = -118 + (chomp ? 4 : -2); armR = 118 + (chomp ? -4 : 2); headR = chomp ? 3 : -1; headY = chomp ? 3 : 0;
+      face.mouth = chomp ? "chomp" : "w";
+      parts.bambooClipRect.setAttribute("y", String(200 + Math.min(70, st * 10))); break; }
+    case "sleep": { const ph = (t % 3) / 3, b = Math.sin(ph * Math.PI * 2);     // inhale (mouth open) / exhale (bubble grows)
+      bob = 12; legL = [-14, -12, -24]; legR = [14, -12, 24]; headR = 7 + b * 2.5; headY = 10 + b * 3;
+      armL = -18; armR = 18; breathe = b * .035; earL = earR = 0; face.mouth = ph < .45 ? "o" : "w"; break; }
+    case "hurt": { const s = Math.sin(t * 7);                            // sits and rubs its sore head
+      bob = 10; legL = [-14, -10, -24]; legR = [14, -10, 24]; armR = -150 + s * 12; armL = -12; headR = 6; headY = 6; earL = 20; earR = -20; break; }
+    case "lead": { const moving = Math.abs(ptr.x - P.x) > 12, s = Math.sin(t * 10);   // holding your "hand", trotting along
+      armR = -155 + s * 6; armL = moving ? s * 14 : 10; rock = moving ? s * 5 : 0; bob = moving ? -Math.abs(s) * 5 : 0; headR = -4;
+      if (moving) { legL = [0, -Math.max(0, s) * 9, 0]; legR = [0, -Math.max(0, -s) * 9, 0]; } break; }
+    case "twirl": { const hop = Math.abs(Math.sin(st * 9));             // spinning in place on tiptoes
+      if (twirlKind === "happy") { armL = 165 + Math.sin(t * 8) * 14; armR = -165 + Math.sin(t * 8) * 14; earL = 14; earR = -14; bob = -hop * 10; }   // both paws up, waving
+      else { armL = 120 + Math.sin(t * 20) * 25; armR = -120 - Math.sin(t * 20) * 25; earL = -18; earR = 18; bob = -hop * 5; }
+      legL = [0, -hop * 10, -8]; legR = [0, -hop * 10, 8]; break; }
+    case "chakkar": {                                                     // head swimming in circles, body swaying
+      const a = t * 4.2; rock = Math.sin(a) * 10; headR = Math.sin(a + 1.4) * 12; headY = Math.cos(a) * 5;
+      armL = 35 + Math.sin(a * 1.3) * 25; armR = -35 + Math.cos(a * 1.1) * 25; earL = Math.sin(a) * 12; earR = Math.cos(a) * 12;
+      legL = [Math.sin(a) * 6, -Math.max(0, Math.sin(st * 3.2)) * 8, 0]; legR = [Math.sin(a) * 6, -Math.max(0, -Math.sin(st * 3.2)) * 8, 0];
+      const sp = parts.stars.children;
+      for (let i = 0; i < 3; i++) { const b = t * 5 + i * 2.094; sp[i].setAttribute("transform", `translate(${200 + Math.cos(b) * 110} ${60 + Math.sin(b) * 20})`); }
+      break; }
+    case "flee": { const s = Math.sin(t * 24);                           // panicked sprint
+      rock = P.flip * 9; bob = -Math.abs(s) * 7; legL = [0, -Math.max(0, s) * 14, -s * 10]; legR = [0, -Math.max(0, -s) * 14, -s * 10];
+      armL = 120 + s * 30; armR = -120 + s * 30; earL = -18; earR = 18; break; }
+    case "grump": { const s = Math.sin(t * 8);                           // stompy grumpy walk, arms crossed
+      rock = s * 3; bob = -Math.abs(s) * 3; legL = [0, -Math.max(0, s) * 15, 0]; legR = [0, -Math.max(0, -s) * 15, 0];
+      armL = -55; armR = 55; headR = -5; earL = -8; earR = 8; break; }
+    case "yawn": { const y = Math.sin(Math.min(st / 1.6, 1) * Math.PI);
+      bob = 6; armL = 90 * y; armR = -90 * y; headR = -6 * y; breathe = .04 * y; break; }     // big stretch
+    case "mischief":
+      if (face.name === "smug" || face.name === "sideeye") { rock = Math.sin(t * 30) * 1.4; armL = -40 + Math.sin(t * 16) * 10; armR = 40 - Math.sin(t * 16) * 10; }
+      else { armR = -30; rock = Math.sin(t * 3) * 3; }
+      break;
+    case "royal": { const bow = clamp(Math.sin(Math.min(st, 2.4) / 2.4 * Math.PI), 0, 1);
+      headY = bow * 10; armR = -62; armL = 6;
+      if (st > 2.6 && face.name === "royal") setFace("proud"); break; }
+    case "pet": { const w = Math.sin(t * 9); rock = w * 4; headR = w * 4; earL = -10 + w * 6; earR = 10 + w * 6; armL = 20; armR = -20; break; }
+    case "annoyed": case "hmph": headR = state === "hmph" ? 0 : -4; armL = -55; armR = 55; earL = -6; earR = 6;
+      if (state === "annoyed") rock = Math.sin(t * 40) * 1.2; break;
+    case "dizzy": { rock = Math.sin(t * 5) * 7; headR = Math.sin(t * 5 + 1) * 8;
+      const sp = parts.stars.children;
+      for (let i = 0; i < 3; i++) { const a = t * 4.5 + i * 2.094; sp[i].setAttribute("transform", `translate(${200 + Math.cos(a) * 100} ${50 + Math.sin(a) * 18})`); }
+      break; }
+    case "debugFail": armL = -30; armR = 30; if (face.name === "debugging" && st > 1.6) setFace("sideeye", { glasses: true }); break;
+    case "debugPass": case "jump": armL = 110 + Math.sin(t * 20) * 15; armR = -110 - Math.sin(t * 20) * 15; break;
+    case "water": armL = -20; armR = 20; headR = Math.sin(t * 2) * 3; break;
+    case "eyeroll": case "face": case "boop":
+      if (face.name === "eyeroll") headR = 0;
+      if (face.name === "giggle") { rock = Math.sin(t * 24) * 2.5; }
+      if (face.name === "love") { rock = Math.sin(t * 9) * 3; }
+      if (face.name === "shocked") { armL = 70; armR = -70; }
+      if (face.name === "hmph" || face.name === "annoyed") { armL = -55; armR = 55; }
+      break;
+    case "idle": if (st > 1.2 && st < 1.9) { headR = 5; earR = 10; } break;
+    case "attention": { const w = Math.sin(t * 14);
+      if (Math.abs(walkTarget - P.x) > 60) { const s = Math.sin(t * 11); rock = s * 6; bob = -Math.abs(s) * 6; legL = [0, -Math.max(0, s) * 10, 0]; legR = [0, -Math.max(0, -s) * 10, 0]; armR = -95 + w * 20; }
+      else { armR = -100 + w * 28; bob = -Math.abs(Math.sin(t * 7)) * 8; earL = w * 6; }      // hop + wave
+      break; }
+    case "tantrum": { const s = Math.sin(t * 16);                        // stomp stomp + flailing paws
+      legL = [0, -Math.max(0, s) * 18, 0]; legR = [0, -Math.max(0, -s) * 18, 0]; bob = -Math.abs(s) * 3;
+      armL = 60 + Math.sin(t * 20) * 50; armR = -60 - Math.sin(t * 20 + 1) * 50; headR = Math.sin(t * 13) * 7; rock = s * 3; earL = -12; earR = 12; break; }
+    case "sulk": armL = -55; armR = 55; headR = -12; earL = 14; earR = -14; break;
+    case "sad": { const b = Math.sin(t * 1.2);
+      bob = 10; legL = [-14, -10, -24]; legR = [14, -10, 24]; headR = 4; headY = 9 + b * 1.5; earL = 26; earR = -26; armL = -14; armR = 14; breathe = b * .02; break; }
+    case "cry": { const h = Math.sin(t * 9);
+      bob = 10; legL = [-14, -10, -24 + Math.sin(t * 7) * 10]; legR = [14, -10, 24 - Math.sin(t * 7) * 10];
+      headR = h * 4; headY = Math.abs(h) * 3; earL = 22; earR = -22; armL = -95 + h * 8; armR = 95 - h * 8; rock = h * 1.5; break; }   // paws rubbing eyes
+    case "reunion": { const w = Math.sin(t * 10); armL = 115 + w * 12; armR = -115 - w * 12; rock = w * 4; earL = -10; earR = 10; break; }   // arms open: hug!
+    case "kiss": { const k = clamp(st / .6, 0, 1); armR = st < .7 ? -150 * k : -150 + (st - .7) * 200; headR = -4; break; }
+    case "joy": { const s = Math.sin(t * 11);                           // bouncy happy waddle, arms up
+      rock = s * 7; bob = -Math.abs(s) * 11; headR = -s * 4; legL = [0, -Math.max(0, s) * 12, -s * 5]; legR = [0, -Math.max(0, -s) * 12, -s * 5];
+      armL = 70 + s * 25; armR = -70 + s * 25; earL = s * 9; earR = s * 9; break; }
+    case "missing": { const b = Math.sin(t * .9);                       // sits, looks around for you
+      bob = 10; legL = [-14, -10, -24]; legR = [14, -10, 24]; headR = b * 9; headY = 6; earL = 18; earR = -18; armL = -14; armR = 14;
+      face.look = [b * 9, -2]; breathe = Math.sin(t * 1.1) * .02; break; }
+    case "cozy": { const b = Math.sin(t * 1.6);                         // sits hugging its belly, swaying happily
+      bob = 10; legL = [-14, -10, -24 + b * 6]; legR = [14, -10, 24 - b * 6]; rock = b * 3; headR = 5 + b * 3; armL = -38; armR = 38; earL = -4; earR = 4; break; }
+    case "laugh": { const s = Math.sin(t * 26);                          // holding belly, shaking, leaning back
+      rock = -6 + s * 3; headR = -6 + s * 3; armL = -40 + s * 8; armR = 40 - s * 8; bob = -Math.abs(Math.sin(t * 13)) * 4;
+      legL = [0, 0, s * 6]; legR = [0, 0, -s * 6]; earL = s * 8; earR = -s * 8; break; }
+    case "hide": { const sh = Math.sin(t * 40) * 1.5;                   // paws over eyes, shivering; then peeks with one paw down
+      rock = sh; armL = -150; armR = st > 1.8 ? -20 : 150; earL = -14; earR = 14; break; }
+    case "gasp": { armL = 75 + Math.sin(t * 30) * 4; armR = -75 - Math.sin(t * 30) * 4; earL = -16; earR = 16; headR = -4; break; }
+    case "hug": { const w = Math.sin(t * 6); armL = 105 + w * 10; armR = -105 - w * 10; rock = w * 2; break; }
+  }
+  headR += face.tilt * (1 - Math.exp(-(t - face.born) * 8));
+
+  const sy = 1 - P.sq + breathe, sx = 1 + P.sq * .8 - breathe * .5;
+  setT("root", `translate(200 ${400 + bob}) rotate(${rock}) scale(${sx} ${sy}) translate(-200 -400)`);
+  parts.shadow.setAttribute("rx", 88 * (P.on ? 1 : .7));
+  setT("legL", `translate(${legL[0]} ${legL[1] - bob}) rotate(${legL[2]} 160 380)`);
+  setT("legR", `translate(${legR[0]} ${legR[1] - bob}) rotate(${legR[2]} 240 380)`);
+  // armsUp: paws raised high beside the head (the arms are too short to clear the big head by rotation alone)
+  const up = P.armsUp = lerp(P.armsUp || 0, state === "twirl" ? 1 : 0, Math.min(1, dt * 12));
+  setT("armL", `translate(${-107 * up} ${-90 * up}) rotate(${armL} 144 296)`); setT("armR", `translate(${107 * up} ${-90 * up}) rotate(${armR} 256 296)`);
+  setT("head", `translate(0 ${headY}) rotate(${headR} 200 290)`);
+  setT("earL", `rotate(${earL} 118 120)`); setT("earR", `rotate(${earR} 282 120)`);
+  drawFace(dt);
+
+  piaEl.style.left = (P.x - W / 2) + "px"; piaEl.style.top = (P.y - FOOT) + "px";
+  let back = false, depth = 1;
+  if (state === "twirl") { const z = Math.cos(P.twA || 0); depth = 1 + .12 * z; back = Math.sin(P.twA || 0) * twirlDir > .55; }   // far side = smaller, facing away
+  if (back !== P.back) { P.back = back; frontBits.forEach(el => el.style.visibility = back ? "hidden" : ""); }
+  svg.style.transform = `scaleX(${P.flip < 0 ? -1 : 1})`;
+  if (P.on && P.rot) { P.rot = lerp(P.rot, 0, Math.min(1, dt * 14)); if (Math.abs(P.rot) < .5) P.rot = 0; }   // roll back upright after landing
+  if (grab) { piaEl.style.transformOrigin = `${grab.dx + W / 2}px ${grab.dy + FOOT}px`; piaEl.style.transform = `rotate(${P.swing}deg)`; }
+  else if (P.rot) { piaEl.style.transformOrigin = "50% 55%"; piaEl.style.transform = `rotate(${P.rot}deg)`; }
+  else if (depth !== 1) { piaEl.style.transformOrigin = "50% 100%"; piaEl.style.transform = `scale(${depth})`; }
+  else piaEl.style.transform = "";
+  bubble.style.left = P.x + "px"; bubble.style.top = (P.y - FOOT + H * .05) + "px";
+  $("#state").textContent = ($("#state").dataset.err ? "ERR " + $("#state").dataset.err + " | " : "") + `state: ${state} · face: ${face.name}${P.on ? " · on " + P.on : " · airborne"}`;
+}
+
+function drawFace(dt) {
+  blinkIn -= dt; if (blinkIn < 0) { blink = .14; blinkIn = rnd(2.2, 5); }
+  const bl = blink > 0 ? 1 : 0; blink -= dt;
+  const look = face.look ? (P.flip < 0 ? [-face.look[0], face.look[1]] : face.look) : lookAtPointer();
+  const age = t - face.born;
+  for (const [id, kind, lid] of [["eyeL", face.eyeL, face.lidL], ["eyeR", face.eyeR, face.lidR]]) {
+    const g = parts[id], cx = +g.dataset.cx;
+    const shut = kind === "open" && Math.max(lid, bl) >= .95;
+    for (const k of EYE_KINDS) g.querySelector(".e-" + k).style.display = (k === kind && !shut) || (k === "closed" && shut) ? "" : "none";
+    if (kind === "open" && !shut) {
+      const l = Math.max(lid, bl), [a, b] = l > .02 ? lidPath(cx, 200, 25, l) : ["", ""];
+      g.querySelector(".lid").setAttribute("d", a); g.querySelector(".lash").setAttribute("d", b);
+      g.querySelector(".pupil").setAttribute("transform", `translate(${look[0]} ${look[1]})`);
+      g.querySelector(".pool").style.display = face.pool ? "" : "none";
+      g.querySelector(".xhl").setAttribute("r", face.sparkly ? 4.5 : 2);
+    }
+    if (kind === "roll") {           // iris sweeps from the side up to the top: a proper eye roll
+      const p = Math.min(1, age / .7), a = Math.PI * (1.0 + .5 * p) + Math.sin(p * Math.PI) * .2;
+      g.querySelector(".rolliris").setAttribute("transform", `translate(${Math.cos(a) * 15} ${Math.sin(a) * 15})`);
+    }
+    if (kind === "spiral") g.querySelector(".e-spiral").setAttribute("transform", `rotate(${t * 400} ${cx} 200)`);
+    if (kind === "heart") { const s = 1 + Math.sin(t * 10) * .09; g.querySelector(".e-heart").setAttribute("transform", `translate(${cx} 200) scale(${s}) translate(${-cx} -200)`); }
+    if (kind === "star") g.querySelector(".e-star").setAttribute("transform", `rotate(${Math.sin(t * 6) * 12} ${cx} 200)`);
+    if (kind === "shock") g.querySelector(".shockpupil").setAttribute("transform", `translate(${Math.sin(t * 60) * 1.2} 0)`);
+  }
+  parts.browL.setAttribute("d", BROWS[face.brows][0]); parts.browR.setAttribute("d", BROWS[face.brows][1]);
+  mouths.forEach(m => m.style.display = m.dataset.m === face.mouth ? "" : "none");
+  show("monocle", face.monocle); show("glasses", face.glasses);
+  for (const k of FX) show("fx-" + k, face.fx.includes(k));
+  if (face.fx.includes("vein")) parts["fx-vein"].setAttribute("transform", `translate(296,124) scale(${1 + Math.sin(t * 14) * .12})`);
+  if (face.fx.includes("steam")) parts["fx-steam"].setAttribute("transform", `translate(${-Math.sin(t * 6) * 4} ${-((t * 30) % 14)})`);
+  if (face.fx.includes("sweat")) parts["fx-sweat"].setAttribute("transform", `translate(0 ${(age * 8) % 10})`);
+  const puff = face.puff ? 1.12 + Math.sin(t * 8) * .02 : 1;
+  cheeks.forEach(c => { const cx = +c.getAttribute("cx"); c.setAttribute("rx", 50 * puff); c.setAttribute("cx", cx < 200 ? 106 - (puff - 1) * 40 : 294 + (puff - 1) * 40); });
+  parts.blush.style.opacity = face.blush;
+  if (face.fx.includes("streams")) parts["fx-streams"].setAttribute("stroke-dasharray", `${14 + Math.sin(t * 12) * 3} 7`),
+    parts["fx-streams"].setAttribute("stroke-dashoffset", String(-t * 60));
+  parts.snot.setAttribute("r", state === "sleep" ? (((t % 3) / 3) < .45 ? 4 : 4 + 13 * Math.sin((((t % 3) / 3) - .45) / .55 * Math.PI)) : 0);   // the nose bubble is a sleeping thing only
+}
+function lookAtPointer() {
+  const r = piaEl.getBoundingClientRect(), ex = r.left + r.width / 2, ey = r.top + r.height * .47;
+  let dx = ptr.x - ex, dy = ptr.y - ey; const d = Math.hypot(dx, dy) || 1;
+  const k = Math.min(1, d / 160) * 5.5; dx = dx / d * k * (P.flip < 0 ? -1 : 1); dy = dy / d * k;
+  return [dx, dy];
+}
+
+// debug: ?state=eat&t=2  or  ?face=love&t=1  (freeze after t seconds, for screenshots)
+const q = new URLSearchParams(location.search), FREEZE = q.has("t") ? +q.get("t") : 0;
+if (q.has("size")) setSize(+q.get("size"));
+if (q.has("state") || q.has("face")) {
+  auto = false; render(); P.y = floorY(); P.on = "floor"; P.x = S.w * .3;
+  if (q.has("face")) { setFace(q.get("face")); go("face"); } else go(q.get("state"));
+  if (q.get("act") === "throw") { P.on = null; P.y = floorY() - 300; P.thrown = "hard"; P.vx = 900; P.vy = 1700; setFace("shocked"); go("fall"); }
+  stDur = 9e9;
+} else say("greet", 3000);
+// test harness: ?sim=90 fast-forwards 90 simulated seconds (deterministic step) before showing
+if (q.has("sim")) { const n = +q.get("sim") * 60; const pat = q.has("pat") ? +q.get("pat") * 60 : -1;
+  for (let i = 0; i < n; i++) { if (i === pat && !attend()) go("pet"); t += 1 / 60; st += 1 / 60; update(1 / 60); pose(1 / 60); }
+  document.querySelectorAll(".p").forEach(e => e.remove()); }
+// ?do=$sl  or  ?do=>why%20STILL  then ?after=1 steps that many seconds (for testing reactions)
+if (q.has("do")) { q.get("do").split("|").forEach(x => x[0] === ">" ? runPrompt(x.slice(1)) : runCommand(x.replace(/^\$/, "")));
+  const n = +(q.get("after") || 1) * 60; for (let i = 0; i < n; i++) { t += 1 / 60; st += 1 / 60; update(1 / 60); pose(1 / 60); }
+  document.querySelectorAll(".p").forEach(e => e.remove()); }
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

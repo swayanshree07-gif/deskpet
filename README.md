@@ -1,0 +1,260 @@
+# PiaPia 🐼
+
+<p align="center">
+  <img src="docs/media/hero.png" width="300" alt="PiaPia, looking smug about something you did"/>
+</p>
+
+<p align="center"><i>a baby panda that lives on your desktop, judges your terminal,<br/>and cries if you ignore it for twelve minutes. this is a feature.</i></p>
+
+<p align="center">
+  <img src="docs/media/hello.gif" width="340" alt="hi. i'm PiaPia. i live here now. you can't stop me."/>
+</p>
+
+> **status:** behaviour prototype. Every animation, mood and reaction below runs live in a browser preview. The actual desktop app (Godot 4: transparent overlay, Linux + Windows) is next. PiaPia is aware of this and has opinions about it.
+
+PiaPia is a desktop pet: 85% mischievous little troublemaker, 15% calm royal gentleman, 100% emotionally dependent on you. It walks around your screen, sits on your windows, falls off them, eats an alarming amount of bamboo, naps right after, and reacts to everything you do to it. That includes things you do in your terminal.
+
+It is not a screensaver. It has a mood. The mood has a timeline. The timeline has consequences.
+
+### stats
+
+| stat | value | notes |
+|---|---|---|
+| 🐞 Debugging | **100**/100 | reads your stack traces. has notes. |
+| 🧘 Patience | **100**/100 | infinite, until minute three |
+| 🌪️ Chaos | **100**/100 | purely cosmetic. it will never touch your real windows, cursor or focus. it just *looks* like it would. |
+| 🦉 Wisdom | **100**/100 | knows when to say nothing. chooses not to. |
+| 🗯️ Snark | **200**/100 | not a typo. we checked. twice. it teases, never insults. |
+
+### the brief (a.k.a. what was actually ordered)
+
+PiaPia was specified by a human who knew *exactly* what they wanted. Some direct quotes from the order, kept for legal reasons:
+
+> "it should be super cute uk"
+
+> "it should look like a mischievous little troublemaker 85 percent n 15 percent like a calm royal looking gentleman... n make it a baby panda"
+
+> "debugging 100/100, patience 100/100, chaos 100/100, wisdom 100/100, snark 200/100"
+
+> "whichever animal i pet, it should have their qualities... it should behave like how pandas actually behave"
+
+> "if it is ignored for sometime... it becomes annoyed, then sad... and after sometime cries... like this roller coaster of emotions... make it very lovey-dovey"
+
+> "its tantrums should be full of snarks... human snarks... so that it feels like a real human being"
+
+> "i want it to throw tantrums on me... even laugh when something fails or something my fault"
+
+> "there is a difference between falling and jumping"
+
+> "twirling head means chakkar aana"
+
+Every one of these is implemented. The last one took three attempts. The panda remembers.
+
+### the mood roller coaster 🎢
+
+Ignore PiaPia and it goes through the five stages of grief, plus a nap, plus a snack. Each step takes **3 minutes**. Touching it in any way (pat, boop, lift, dance) resets the clock, so the descent only happens if you're *really* ignoring it.
+
+| time ignored | mood | what you'll see |
+|---|---|---|
+| 0:00 | happy 💕 | content little blob. blissfully unaware. |
+| 3:00 | wants attention 👋 | waddles towards your cursor. "psst. hey. hiiii." |
+| 6:00 | tantrum 😤 | stomping, steam, human-grade snark. "do i look like a screensaver to you?!" |
+| 9:00 | sad 🥺 | puppy eyes. wobbly lip. gloom lines. |
+| 12:00 | crying 😭 | both tear streams, full flow. "waaaaah!!" |
+| 15:00 | cried itself to sleep 😴 | snoring. still sniffling. "goodnight, cruel world." |
+| 18:00 | wakes up missing you 🥺💭 | sits and waits. no timeout. it will wait forever. |
+| *you pat it* | reunion 🫶 | "i forgive you. i forgive you SO much." |
+| +0 to 3 min | happy happy! 🥰 | bouncy victory laps, hearts, music notes |
+| +3 to 6 min | snack + chatter 🎋 | eats bamboo while telling you random things you didn't ask about |
+| +6 to 9 min | cozy & lovey 💞 | sits close, blushes, blows kisses |
+| +9 min | back to normal | timer restarts. it remembers. |
+
+<p align="center">
+  <img src="docs/media/rollercoaster-1.gif" width="390" alt="the descent: happy, wants attention, tantrum, sad, crying, cried to sleep, misses you"/>
+  <img src="docs/media/rollercoaster-2.gif" width="390" alt="the recovery: pat, reunion, joy, snack and chatter, cozy, back to normal"/>
+</p>
+<p align="center"><sub>left: the descent. right: the recovery arc (you finally showed up).</sub></p>
+
+The incident report, for the stakeholders:
+
+<p align="center"><img src="docs/media/mood-dump.svg" width="760" alt="FATAL EMOTIONAL ERROR: IGNORED_FOR_TOO_LONG. Root cause is not the panda. Root cause is you."/></p>
+
+On top of the roller coaster sits a slower layer of **feelings**: joy, love, anger, sadness and fear. Things you do nudge them. Throwing it adds fear and sadness, patting adds love, squishing its window adds anger. The overall feeling is only re-decided **every 10 minutes**, so it doesn't flip-flop like a cheap mood ring. When it does change, PiaPia *thinks about it first* (a little 💭 cloud) and tells you why: "💭 still a bit mad about earlier, honestly. (you threw me)". Quick reactions are still instant; the resting face just drifts back to whatever it's actually feeling.
+
+### things you can do to it (and what it does back)
+
+| you | it |
+|---|---|
+| **rub / circle its head** → patting | <img src="docs/media/pet.gif" width="300" alt="hearts, love eyes, 'i'm not purring. pandas don't purr. *purrs*'"/> |
+| **click it** five times → you've been warned | <img src="docs/media/boop-x5.gif" width="300" alt="boop, boop, boop tax, 'one more boop and i bite. softly. but with intent.'"/> |
+| **circle the pointer round its belly** → it dances round and round, both paws up | <img src="docs/media/dance.gif" width="300" alt="dances in a little circle, back view on the far side, 'i'm a ballerina panda!'"/> |
+| **click its feet** → a *happy* jump (jumping ≠ falling, as per the brief) | <img src="docs/media/jump.gif" width="300" alt="hup! boing!"/> |
+| **double-click, then move slowly** → it follows you, holding your "hand" | <img src="docs/media/follow.gif" width="300" alt="lead the way, captain!"/> |
+| **lift it and swing it round and round** → chakkar aana 😵‍💫 | <img src="docs/media/swing-chakkar.gif" width="300" alt="spiral eyes, stars, 'whoa... the room is going round and round...', plops down"/> |
+| **throw it** → it tumbles, gets dizzy, then gets *hurt* | <img src="docs/media/throw.gif" width="300" alt="spins in the air, dizzy landing, 'w-why would you throw me...? *sniff*'"/> |
+
+Also: hovering near it for a full minute gets you a hug request. Shaking your cursor at it gets you an eye roll. Dragging the window it's sitting on takes it for a ride ("wheee! faster!", "i'm the captain now."), and shaking that window makes it dizzy.
+
+### panda things (it's a real panda, allegedly)
+
+Each character behaves like its actual species, with the personality on top. Real pandas eat for most of the day, food-coma right after, waddle slowly, are clumsy, and love snow. So does PiaPia.
+
+<p align="center">
+  <img src="docs/media/eat.gif" width="300" alt="munching bamboo: 'bamboo. my one true love. sorry, you're second.'"/>
+  <img src="docs/media/snore.gif" width="300" alt="snoring: Zzz on every breath, snot bubble grows on the exhale"/>
+</p>
+<p align="center">
+  <img src="docs/media/walk.gif" width="560" alt="slow panda waddle"/>
+</p>
+
+Snoring is a real 3-second breath cycle: mouth opens on the inhale, the nose bubble inflates on the exhale, a "Zzz" floats up every breath, and an occasional "*snore~*". The nose bubble is strictly a sleeping thing. Crying pandas do not get a bubble. This was a bug report.
+
+### physics, and windows that betray it
+
+It stands on top of your windows, walks to the edges, and sometimes slips off. When it falls off an edge, it's *scared*. When it jumps, it's *happy*. These are different things.
+
+<p align="center">
+  <img src="docs/media/edge-slip.gif" width="300" alt="walks to the window edge, wobbles, slips off: '*shaky* ...who moved the edge?!'"/>
+</p>
+
+And when you resize the window it's sitting on:
+
+| you | it |
+|---|---|
+| squeeze the window **fast** | panic sprint to stay on. "the floor is SHRINKING!" then "phew!" |
+| squeeze it **slowly** | grumpy stomp, arms crossed. "hmph. make up your mind." |
+| change its **height** | hops up (or down) to the new top. "boing!" |
+
+<p align="center">
+  <img src="docs/media/window-flee.gif" width="300" alt="fast squeeze: panic run"/>
+  <img src="docs/media/window-grump.gif" width="300" alt="slow squeeze: grumpy stomp"/>
+</p>
+
+### terminal mode: it watches you work
+
+While you're in a terminal, PiaPia sees your commands, their exit codes, and your prompts to Claude Code. It reacts accordingly: it laughs at your typos, gasps at danger, shames lazy commits, and throws tantrums when the same build fails three times in a row.
+
+<p align="center">
+  <img src="docs/media/terminal.gif" width="420" alt="laughs at 'sl', hides from 'rm -rf', gasps at a Monday force push, snarks at an all-caps prompt"/>
+</p>
+
+A small sample of its repertoire:
+
+| you type | PiaPia |
+|---|---|
+| `sl` | "did you just keyboard-smash? iconic." |
+| `rm -rf ...` | hides behind its paws, then peeks: "...did we survive?" |
+| `git push --force` | "--force?! on a Monday?! *GASP*" (it checks what day it is) |
+| `apt install ...` without sudo, then `sudo !!` | "'sudo !!' HAHAHA i KNEW it. every. single. time." |
+| `git commit -m "fix"` | eye roll. "'fix'. that's it? the WHOLE message? future you is going to cry." |
+| same build fails 3× | full tantrum, aimed at you |
+| finally passes after failing | starstruck. "it compiled. i'll allow it." |
+| `why is this STILL not working` (to Claude) | "'still not working.' wow. so specific. the robot's gonna LOVE that." |
+| being rude to Claude | "HEY! be nice to the robot! it's trying its best! ...like me!" |
+
+**The plan for the real app:** while you're in a terminal, an AI writes PiaPia's lines and moods on the spot, based on what it actually sees (commands, errors, prompts). Everywhere else on the desktop it sticks to its own hand-written lines. An instant hand-written reaction plays first, the AI line follows, and if the AI is slow or offline, the hand-written lines carry on alone. It's strictly opt-in: secret-looking commands (tokens, passwords, `export SECRET=...`, `.env`) are never sent, everything sent is logged locally, and there's a pause hotkey.
+
+### speech etiquette
+
+It doesn't talk over you. Speech changes **at most once a minute**, and it thinks (💭 . . .) before it speaks, unless you just did something to it:
+
+| what happened | when it talks |
+|---|---|
+| you click, throw, lift, start patting, or the terminal does something | instantly |
+| you keep patting / keep touching | next line after a minute |
+| you hover near it | after a minute of hovering |
+| its own thoughts, moods, feelings | at most once a minute, thought-bubble first |
+
+### 29 faces, all readable at a glance
+
+<p align="center"><img src="docs/media/faces.png" width="760" alt="neutral, smug, innocent, eyeroll, sideeye, bleh, wink, giggle, love, shocked, annoyed, hmph, puppy, sleepy, asleep, dizzy, royal, proud, confused, starstruck, debugging, gloomy, content, cry, sniffle, kiss, missyou, laugh, pleading"/></p>
+
+Yes, there's an eye roll. Yes, it has white eye-whites now. The first version had dark eyes on dark patches, and nobody could tell if it was judging them. (It was.)
+
+### roadmap
+
+- [x] the panda: rig, 29 faces, behaviours, physics, mood roller coaster, feelings, terminal reactions (browser preview)
+- [ ] the real desktop app in **Godot 4**: transparent click-through overlay, Linux + Windows
+- [ ] `piapia-sense` (Rust): window positions and cursor from the OS (D-Bus on Linux, Win32 on Windows)
+- [ ] `piapia-bridge`: a GNOME Shell extension, because Wayland won't tell anyone where windows are (KWin script, Sway/Hyprland adapters after)
+- [ ] shell hooks (bash / zsh / fish / PowerShell) + Claude Code hooks for terminal mode, plus the AI brain
+- [ ] water reminder: every 45 min, 9am to 11pm, goal 8 glasses. delivered with puppy eyes.
+- [ ] climbing, side-view waddle, a tiny water bottle
+- [ ] seasons: snowfall that piles up on idle windows and can be swept off with the cursor
+- [ ] seasonal wardrobe for every character: winter shawls, scarves, and whatever summer calls for
+- [ ] more characters, each acting like its real species: a **snowy white owl** and a **grey husky**
+
+### repo tour
+
+```
+art/
+  preview/index.html   the whole prototype: rig, faces, physics, moods, terminal brain (one file, no build)
+  tools/capture.mjs    records the GIFs in this README, frame by frame, deterministically
+  tools/scenes.mjs     the scenes it records
+  tools/face_sheet.py  stitches the face sheet
+  tools/gen_concept.py the original static concept art (v1)
+  tools/render.sh      SVG → PNG with headless Chrome
+  concept/             concept art v1 (before the eyes got fixed)
+docs/media/            everything you see above
+```
+
+## System requirements
+
+**To run the preview** (the panda itself):
+- any modern browser: Chrome / Chromium / Edge / Firefox, on Linux, Windows or macOS
+- that's it. no install, no build, no npm, no node_modules black hole.
+
+**To regenerate the README media** (optional):
+- Node.js **22+** (uses the built-in `WebSocket`)
+- Google Chrome or Chromium
+- `ffmpeg` (Ubuntu: `sudo apt install ffmpeg`)
+- Python 3 with Pillow (`pip install pillow`, or `sudo apt install python3-pil`)
+
+**The future desktop app** will target Linux (GNOME on Wayland/X11 first, KDE and wlroots compositors next) and Windows 10/11. Not shipped yet.
+
+## How to run
+
+1. **Clone it**
+   ```bash
+   git clone git@github.com:swayanshree07-gif/piapia.git
+   cd piapia
+   ```
+
+2. **Open the preview**
+   ```bash
+   xdg-open art/preview/index.html      # Linux
+   start art\preview\index.html         # Windows
+   open art/preview/index.html          # macOS
+   ```
+   You should see PiaPia drop in from the top of the screen (shocked, it wasn't consulted), a fake terminal window, and a control panel on the left.
+
+3. **Play with it.** The controls are also written at the top of the panel:
+   - **press + drag** lifts it; let go while moving to throw it
+   - **click** boops; five clicks fast gets you attitude; seven gets a tantrum
+   - **click its feet** to make it jump
+   - **double-click, then move slowly** and it follows you
+   - **circle the pointer round its belly** to make it dance; **round its head** to pat it
+   - **lift it and swing in circles** for chakkar
+   - drag the terminal's **title bar** while it's sitting on top; drag the terminal's **edges** to resize it
+   - type commands into the terminal (try `sl`, `git push --force`, `cargo build` a few times); the **mode** button switches to "Claude prompt" mode
+
+4. **Watch the mood roller coaster without waiting 18 minutes.** Tick **"fast preview"** in the panel: each 3-minute step becomes a few seconds. Untick it to go back to real time.
+
+5. **Debug shortcuts** (add to the URL):
+   - `?face=smug`: show one face (any of the 29 names in the face sheet)
+   - `?state=sleep`: hold one behaviour
+   - `?sim=60`: fast-forward 60 simulated seconds on load (uses fast-preview timings)
+   - `?do=$sl`: run a terminal command on load; `?do=>why%20STILL` sends a prompt instead
+
+6. **Regenerate the GIFs** (optional):
+   ```bash
+   node art/tools/capture.mjs                 # everything (about 2 minutes)
+   node art/tools/capture.mjs dance throw     # just these scenes
+   ```
+   Output goes to `docs/media/`. Scene names are in `art/tools/scenes.mjs`.
+
+**Troubleshooting**
+- *"Chrome did not start"*: point it at your browser, e.g. `CHROME=chromium node art/tools/capture.mjs`.
+- *`ffmpeg: not found`*: install ffmpeg (see System requirements).
+- *The panda is under the control panel*: drag it out. It doesn't mind. (It minds a little.)
+- *It's crying and you don't know why*: you ignored it. Pat its head. Think about what you've done.
