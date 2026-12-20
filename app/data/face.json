@@ -1,0 +1,300 @@
+{
+ "expressions": {
+  "neutral": {},
+  "smug": {
+   "lidL": 0.52,
+   "lidR": 0.2,
+   "brows": "smug",
+   "mouth": "smirk",
+   "fx": [
+    "sparkle"
+   ],
+   "tilt": -5
+  },
+  "innocent": {
+   "brows": "worried",
+   "mouth": "whistle",
+   "fx": [
+    "sweat"
+   ],
+   "look": [
+    -6,
+    -6
+   ],
+   "sparkly": true
+  },
+  "eyeroll": {
+   "eye": "roll",
+   "brows": "flat",
+   "mouth": "flat",
+   "tilt": -7
+  },
+  "sideeye": {
+   "lidL": 0.5,
+   "lidR": 0.5,
+   "brows": "flat",
+   "mouth": "flat",
+   "look": [
+    10,
+    1
+   ]
+  },
+  "bleh": {
+   "eyeL": "squint",
+   "eyeR": "open",
+   "brows": "smug",
+   "mouth": "bleh",
+   "tilt": 6
+  },
+  "wink": {
+   "eyeL": "happy",
+   "eyeR": "open",
+   "brows": "neutral",
+   "mouth": "smirk",
+   "fx": [
+    "sparkle"
+   ],
+   "tilt": 5
+  },
+  "giggle": {
+   "eye": "happy",
+   "brows": "neutral",
+   "mouth": "open",
+   "blush": 1
+  },
+  "love": {
+   "eye": "heart",
+   "brows": "worried",
+   "mouth": "open",
+   "blush": 1
+  },
+  "shocked": {
+   "eye": "shock",
+   "brows": "high",
+   "mouth": "O",
+   "fx": [
+    "excl"
+   ]
+  },
+  "annoyed": {
+   "lidL": 0.48,
+   "lidR": 0.48,
+   "brows": "angry",
+   "mouth": "pout",
+   "fx": [
+    "vein"
+   ],
+   "puff": true,
+   "blush": 1
+  },
+  "hmph": {
+   "eye": "closed",
+   "brows": "angry",
+   "mouth": "pout",
+   "fx": [
+    "steam"
+   ],
+   "puff": true,
+   "tilt": -10,
+   "blush": 1
+  },
+  "puppy": {
+   "brows": "worried",
+   "mouth": "wobble",
+   "pool": true,
+   "sparkly": true,
+   "fx": [
+    "tear"
+   ],
+   "look": [
+    0,
+    -4
+   ]
+  },
+  "sleepy": {
+   "lidL": 0.72,
+   "lidR": 0.72,
+   "brows": "neutral",
+   "mouth": "yawn"
+  },
+  "asleep": {
+   "eye": "closed",
+   "brows": "neutral",
+   "mouth": "w",
+   "blush": 0.6
+  },
+  "dizzy": {
+   "eye": "spiral",
+   "brows": "worried",
+   "mouth": "bleh"
+  },
+  "royal": {
+   "eyeL": "closed",
+   "lidR": 0.42,
+   "brows": "neutral",
+   "mouth": "w",
+   "monocle": true,
+   "blush": 0.45,
+   "tilt": 3
+  },
+  "proud": {
+   "eye": "closed",
+   "brows": "smug",
+   "mouth": "smirk",
+   "fx": [
+    "sparkle"
+   ],
+   "tilt": -8
+  },
+  "confused": {
+   "lidR": 0.3,
+   "brows": "confused",
+   "mouth": "squiggle",
+   "fx": [
+    "q"
+   ],
+   "tilt": 9
+  },
+  "starstruck": {
+   "eye": "star",
+   "brows": "high",
+   "mouth": "open",
+   "fx": [
+    "sparkle"
+   ],
+   "blush": 1
+  },
+  "debugging": {
+   "lidL": 0.36,
+   "lidR": 0.36,
+   "brows": "angry",
+   "mouth": "flat",
+   "glasses": true,
+   "look": [
+    7,
+    3
+   ]
+  },
+  "gloomy": {
+   "lidL": 0.62,
+   "lidR": 0.62,
+   "brows": "worried",
+   "mouth": "flat",
+   "fx": [
+    "gloom"
+   ],
+   "blush": 0.4
+  },
+  "content": {
+   "lidL": 0.35,
+   "lidR": 0.35,
+   "brows": "neutral",
+   "mouth": "w"
+  },
+  "cry": {
+   "eye": "squint",
+   "brows": "worried",
+   "mouth": "wail",
+   "fx": [
+    "streams"
+   ],
+   "blush": 1
+  },
+  "sniffle": {
+   "brows": "worried",
+   "mouth": "wobble",
+   "pool": true,
+   "sparkly": true,
+   "fx": [
+    "tear"
+   ],
+   "blush": 1
+  },
+  "kiss": {
+   "eyeL": "happy",
+   "eyeR": "happy",
+   "brows": "neutral",
+   "mouth": "kiss",
+   "blush": 1
+  },
+  "missyou": {
+   "eye": "heart",
+   "brows": "worried",
+   "mouth": "open",
+   "blush": 1,
+   "fx": [
+    "sparkle"
+   ]
+  },
+  "laugh": {
+   "eye": "squint",
+   "brows": "neutral",
+   "mouth": "open",
+   "fx": [
+    "tear"
+   ],
+   "blush": 1,
+   "tilt": -9
+  },
+  "pleading": {
+   "brows": "worried",
+   "mouth": "pout",
+   "pool": true,
+   "sparkly": true,
+   "look": [
+    0,
+    -5
+   ],
+   "blush": 0.9
+  }
+ },
+ "brows": [
+  "none",
+  "neutral",
+  "smug",
+  "worried",
+  "angry",
+  "high",
+  "flat",
+  "confused"
+ ],
+ "mouths": [
+  "w",
+  "smirk",
+  "open",
+  "o",
+  "O",
+  "pout",
+  "flat",
+  "wobble",
+  "squiggle",
+  "whistle",
+  "yawn",
+  "bleh",
+  "kiss",
+  "wail",
+  "chomp"
+ ],
+ "eyes": [
+  "open",
+  "happy",
+  "closed",
+  "squint",
+  "heart",
+  "star",
+  "spiral",
+  "roll",
+  "shock"
+ ],
+ "fx": [
+  "vein",
+  "excl",
+  "q",
+  "sweat",
+  "tear",
+  "gloom",
+  "steam",
+  "sparkle",
+  "streams"
+ ]
+}

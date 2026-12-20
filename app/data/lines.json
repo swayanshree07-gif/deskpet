@@ -1,0 +1,508 @@
+{
+ "greet": [
+  "hi hi! i'm PiaPia. 100% innocent. (0% innocent)",
+  "oh. you're here. *pretends not to be excited*",
+  "PiaPia has arrived. productivity: cancelled."
+ ],
+ "boop": [
+  "boop received. boop returned. *boops your cursor*",
+  "hehe. again. no wait. hmph.",
+  "that's a nose, not a button. ...ok it's a little button.",
+  "you booped royalty. bold.",
+  "*squeak* ...i did NOT make that noise.",
+  "boop tax: one (1) bamboo.",
+  "hehehe. stop. (don't stop)"
+ ],
+ "eyeroll": [
+  "*eye roll* ...wow.",
+  "oh sure. totally.",
+  "ugh. humans.",
+  "riveting. truly."
+ ],
+ "annoyed": [
+  "i'm not a button. ...okay i am. still rude.",
+  "one more boop and i bite. softly. but with intent.",
+  "hmph. i'm telling the other pandas.",
+  "this is harassment. adorable harassment, but still."
+ ],
+ "hmph": [
+  "hmph!",
+  "not talking to you. *peeks* ...still not talking.",
+  "i'm ignoring you. loudly."
+ ],
+ "held": [
+  "wasn't me.",
+  "put me down. ...gently. i'm a baby.",
+  "i want a lawyer. a bamboo lawyer.",
+  "this is kidnapping. cute kidnapping.",
+  "ooo i can see my house from here"
+ ],
+ "heldLong": [
+  "...ok this is actually nice.",
+  "carry me everywhere. that's an order."
+ ],
+ "thrown": [
+  "YEEEET—",
+  "wheeeee—",
+  "i believe i can fl— no."
+ ],
+ "wall": [
+  "...i meant to do that.",
+  "ow. rude. but ow.",
+  "the wall started it.",
+  "*slides down slowly* ...art."
+ ],
+ "dizzy": [
+  "the floor moved first.",
+  "*sees three of you* ...all equally guilty.",
+  "who put stars in my head",
+  "i'm fine. the room isn't."
+ ],
+ "pet": [
+  "...fine. you may continue.",
+  "mmm. yes. there. a little left.",
+  "acceptable. *melts*",
+  "i'm not purring. pandas don't purr. *purrs*",
+  "you have earned 1 (one) panda trust."
+ ],
+ "mischief": [
+  "hehe. you'll see.",
+  "i did nothing. yet.",
+  "innocent. look at this face. LOOK at it.",
+  "what? *hides bamboo behind back*",
+  "i have a plan. it's bad. i love it."
+ ],
+ "sideeye": [
+  "...i saw that.",
+  "mhm. sure.",
+  "interesting choice. wrong, but interesting."
+ ],
+ "royal": [
+  "Good day to you.",
+  "One does not rush bamboo.",
+  "Patience. Wisdom. Snacks.",
+  "A gentleman reads the FIRST error, not the last.",
+  "Hydration is a gentleman's duty."
+ ],
+ "eat": [
+  "nom.",
+  "*crunch* ...what? i'm busy.",
+  "12 hours a day. it's called dedication.",
+  "bamboo: 10/10. would chew again.",
+  "fun fact: my fake thumb is for bamboo. and judging."
+ ],
+ "wake": [
+  "five more minutes...",
+  "who boops a sleeping panda?!",
+  "i was dreaming of bamboo. thanks for nothing."
+ ],
+ "yawn": [
+  "*yaaawn* ...did i miss anything? no? good.",
+  "i was resting my eyes. aggressively."
+ ],
+ "edgeBack": [
+  "nope. not today, gravity.",
+  "nah. edges are for quitters.",
+  "*backs away slowly*"
+ ],
+ "edgeFall": [
+  "oh no—",
+  "wheee— wait—",
+  "tell my bamboo i lov—"
+ ],
+ "ride": [
+  "wheee! faster!",
+  "drive safe! ...or don't.",
+  "i'm the captain now."
+ ],
+ "shake": [
+  "you good? your cursor's having a moment.",
+  "*eye roll* calm down, mouse."
+ ],
+ "fail": [
+  "bold of you to compile that.",
+  "error. again. i'm not mad, i'm disappointed.",
+  "have you tried reading the error? like, the words?",
+  "*adjusts glasses* ...line 42. it's always line 42."
+ ],
+ "failSoft": [
+  "hey. it's okay. bugs are scared of you, they just hide well.",
+  "deep breath. bamboo break? i'll share. (i won't. but i'll think about it)"
+ ],
+ "pass": [
+  "IT WORKS?! ...i mean. obviously. i never doubted you. (i doubted you.)",
+  "*slow clap* magnificent.",
+  "ship it. NOW. before it changes its mind."
+ ],
+ "water": [
+  "sip sip time! 💧",
+  "you're ~60% water. currently more like 40%. drink.",
+  "the water misses you. so do your kidneys."
+ ],
+ "waterSad": [
+  "*puppy eyes* ...sip? for me?",
+  "i'll just sit here. dehydrated. (it's you. you're dehydrated.)"
+ ],
+ "confused": [
+  "what.",
+  "i have questions. many. mostly about you."
+ ],
+ "attention": [
+  "psst. hey. hiii. 👋",
+  "hello?? earth to human??",
+  "*clears throat* AHEM.",
+  "i'm right here. being adorable. for FREE.",
+  "knock knock. it's me. your favourite.",
+  "i did a cute thing and NOBODY saw.",
+  "play with me? ...pretty please with bamboo on top?"
+ ],
+ "tantrum": [
+  "oh wow. okay. i see how it is.",
+  "no no, go ahead, keep ignoring me. i LOVE it here.",
+  "cool cool cool cool. totally fine. *STOMP*",
+  "i'm not mad. i'm just disappointed. ...and mad.",
+  "must be nice to have a life. i wouldn't know.",
+  "you have time for your TERMINAL but not for ME?",
+  "wow. left on read. by a human.",
+  "i'm writing this in my diary. in RED.",
+  "fine. FINE. i didn't want attention anyway. *wants attention*",
+  "do i look like a screensaver to you?!",
+  "unbelievable. i'm literally adorable.",
+  "this is the worst day of my entire life. (it's 3pm)",
+  "i'm telling your mom.",
+  "k.",
+  "oh, you're BUSY? so am i. busy being IGNORED."
+ ],
+ "sulk": [
+  "i'm not talking to you. starting... now.",
+  "don't 'hey PiaPia' me.",
+  "oh NOW you look at me?",
+  "*turns away dramatically* ...are you watching? good.",
+  "i'm fine. don't ask. ...ask. no, don't.",
+  "whatever. i have other humans. (i don't.)"
+ ],
+ "sad": [
+  "...it's fine. i'm fine. *not fine*",
+  "nobody plays with PiaPia anymore...",
+  "*sigh* ...even my bamboo is sad.",
+  "i guess i'm just a background panda now.",
+  "remember when you used to boop me? good times.",
+  "it's okay. i'll just love you from over here. alone."
+ ],
+ "cry": [
+  "waaaaah!!",
+  "*sniff* y-you forgot about me...",
+  "*hic* ...i just wanted ONE boop...",
+  "WAAAH. *checks if you're looking* ...WAAAAH.",
+  "you don't even CARE! *peeks* ...do you care?",
+  "i'm a PANDA! i'm supposed to be PROTECTED! *sob*",
+  "*ugly crying* this is your fault and also the bamboo's."
+ ],
+ "cryAsleep": [
+  "*sniff* ...cried myself to sleep. hope you're happy. *sniffle*",
+  "*sniffle* ...goodnight, cruel world. *zzz*"
+ ],
+ "missingWake": [
+  "*wakes up* ...where'd you go?",
+  "*yawn* ...oh. you're still not here."
+ ],
+ "missing": [
+  "i dreamed you booped me. it was nice.",
+  "i'm not mad anymore. i just miss you.",
+  "*looks around* ...hello? anyone?",
+  "i saved you a bamboo. it's a little chewed.",
+  "*sits quietly* ...i'll wait. i'm good at waiting.",
+  "pat me? just one? i'll be good."
+ ],
+ "reunionMissing": [
+  "YOU'RE BACK!! i'm not crying, YOU'RE crying!",
+  "i knew you'd come back. i totally knew. (i didn't.)",
+  "*happy sniffle* best. pat. EVER."
+ ],
+ "joy": [
+  "la la la~ best day ever!",
+  "*happy waddle* i'm the luckiest panda alive!",
+  "hehe. you like me. you LIKE me.",
+  "everything is wonderful and so am i.",
+  "*skips* we're friends again! no take-backs!"
+ ],
+ "eatChat": [
+  "*munch* so anyway, i had this dream about a GIANT bamboo...",
+  "*crunch* i chew 12 hours a day. that's my cardio.",
+  "*nom* this one tastes like... green. 9/10.",
+  "bamboo is a grass, you know. *crunch* i'm basically a lawnmower.",
+  "*munch* don't watch me eat. rude. ...okay you can watch.",
+  "*crunch* sharing is caring. that's why i'm not sharing.",
+  "*nom* your code looks better today. or it's the bamboo talking.",
+  "*munch* did you drink water? i'm eating, YOU drink. teamwork."
+ ],
+ "typo": [
+  "PFFT. '{w}'? that's not a command, that's a sneeze.",
+  "*wheeze* command not found. neither are your typing skills.",
+  "'{w}' HAHAHA. your fingers tripped. i saw. i'm telling everyone.",
+  "did you just keyboard-smash? iconic."
+ ],
+ "needSudo": [
+  "permission denied. the computer said no. and honestly? valid.",
+  "you forgot sudo. watch, you're about to type 'sudo !!'. i KNOW you."
+ ],
+ "forgotSudo": [
+  "'sudo !!' HAHAHA i KNEW it. every. single. time.",
+  "forgot sudo AGAIN. we have a streak going. a sad streak."
+ ],
+ "fail1": [
+  "bold of you to run that.",
+  "*side-eye* ...and what did we expect?",
+  "error. shocking. truly. (not shocking.)",
+  "red text. my favourite colour. on YOU."
+ ],
+ "failAgain": [
+  "you ran the SAME thing again? HAHAHA. and it failed again?! plot twist of the century.",
+  "PFFT. same command. same error. same human."
+ ],
+ "termTantrum": [
+  "STOP. running. the same thing. expecting DIFFERENT results!",
+  "i can't watch this. *covers eyes* ...*peeks* ...STILL failing?!",
+  "read. the. ERROR. it's RIGHT THERE. in RED.",
+  "i'm a BABY panda and even I know that won't work!",
+  "that's it. i'm filing a complaint. against YOU."
+ ],
+ "segfault": [
+  "SEGFAULT?! *gasp* ...HAHAHA your memory said NOPE.",
+  "core dumped! like my patience. HAHA."
+ ],
+ "killed": [
+  "it got KILLED?! what did you DO to it?!",
+  "out of memory! you overfed it. like me with bamboo."
+ ],
+ "danger": [
+  "WAIT WAIT WAIT. rm -rf?! are you SURE?! *hides*",
+  "i'm not looking. i'm not looking. tell me when it's over."
+ ],
+ "dangerAfter": [
+  "...is everything still there? ...are WE still here?",
+  "*peeks* ...did we survive?"
+ ],
+ "forcepush": [
+  "--force?! on a {day}?! *GASP*",
+  "FORCE PUSH?! somewhere a teammate just felt a chill."
+ ],
+ "chmod777": [
+  "777?! you gave EVERYONE the keys! ...even me. *evil grin*"
+ ],
+ "lazyCommit": [
+  "'{msg}'. that's it? the WHOLE message? future you is going to cry.",
+  "*eye roll* stunning commit message. so detailed. pulitzer-worthy."
+ ],
+ "vim": [
+  "you opened vim. see you never. *waves goodbye*",
+  "vim?! do you know how to EXIT?! should i call someone?"
+ ],
+ "clear": [
+  "hiding the evidence? i saw everything. EVERYTHING.",
+  "clear won't clear your conscience."
+ ],
+ "exit": [
+  "you're leaving? ...fine. go. see if i care. (i care.)"
+ ],
+ "npmInstall": [
+  "npm install? wake me when it's done downloading the entire internet. *zzz*"
+ ],
+ "npmDone": [
+  "*wakes up* ...1,438 packages?! for a TODO app?!"
+ ],
+ "gitStatusRepeat": [
+  "nothing changed. i checked. same as 10 seconds ago.",
+  "git status AGAIN? it's git, not a fortune cookie."
+ ],
+ "lsRepeat": [
+  "same files. they didn't move. i promise.",
+  "ls ls ls. they're still there. like your bugs."
+ ],
+ "ctrlc": [
+  "^C?! rage quit? i felt that.",
+  "panic button! hehe."
+ ],
+ "passProud": [
+  "*nods* acceptable.",
+  "it compiled. i'll allow it."
+ ],
+ "defendRobot": [
+  "HEY! be nice to the robot! it's trying its best! ...like me!",
+  "RUDE! the robot has feelings. probably. i do. and i'm OFFENDED.",
+  "language! there's a BABY here. me. i'm the baby."
+ ],
+ "caps": [
+  "INSIDE VOICE! the robot can hear you just fine!",
+  "*covers ears* why are we YELLING?!"
+ ],
+ "nameCalled": [
+  "y-you said my name! 💕",
+  "*blushes* stop it. ...no, don't stop."
+ ],
+ "complain": [
+  "'still not working.' wow. so specific. the robot's gonna LOVE that.",
+  "*eye roll* define 'not working'."
+ ],
+ "complainMany": [
+  "attempt #{n}. we're a team. a TIRED team. HAHA.",
+  "'again' AGAIN? HAHAHA. i love this for us."
+ ],
+ "fixIt": [
+  "'just fix it.' wow. so detailed. very helpful. 10/10.",
+  "'make it work.' and i'd like to be a dragon. we all have dreams."
+ ],
+ "manners": [
+  "manners! 10/10 human. the robot blushed.",
+  "you said please! i'm so proud. *sniff*"
+ ],
+ "fridayDeploy": [
+  "DEPLOY?! ON A FRIDAY?! *gasp* ...i'm not coming to the funeral."
+ ],
+ "lateNight": [
+  "it's {time}. why are we prompting. go to SLEEP.",
+  "the robot doesn't sleep. YOU do. go."
+ ],
+ "novel": [
+  "*puts on glasses* ...this prompt is a novel. chapter one:",
+  "that's not a prompt, that's a memoir."
+ ],
+ "why": [
+  "why? great question. nobody knows. not even the robot.",
+  "*shrugs* the universe is chaos and so is your code."
+ ],
+ "promptDefault": [
+  "*reads over your shoulder* ...hmm. interesting.",
+  "ooh, what are we asking the robot?"
+ ],
+ "robotDone": [
+  "your robot's done! go look! *taps screen*",
+  "the robot finished. it's waiting. don't be rude."
+ ],
+ "robotFailed": [
+  "HAHA the robot failed too! we're ALL failing together!",
+  "even the robot's confused. best. day. ever."
+ ],
+ "cozy": [
+  "*sits next to you* this is nice. just us.",
+  "i like it when you're here. ☺",
+  "you're warm. well, your screen is. same thing.",
+  "best human. no notes.",
+  "*happy sigh* ...don't go anywhere, okay?"
+ ],
+ "reunion4": [
+  "y-you came back?! *sniff*",
+  "YOU'RE HERE! i missed you SO much!!",
+  "i forgive you. i forgive you SO much."
+ ],
+ "reunion3": [
+  "you remembered me!! 💕",
+  "i KNEW you loved me. i knew it."
+ ],
+ "reunion2": [
+  "...fine. you're forgiven. ONE boop.",
+  "hmph. ...okay that was nice. do it again."
+ ],
+ "reunion1": [
+  "hiii!! you noticed me!",
+  "yay! play time!"
+ ],
+ "kiss": [
+  "mwah! 💕",
+  "*blows kiss* you're welcome.",
+  "one kiss. limited edition."
+ ],
+ "hug": [
+  "hug? hug. HUG.",
+  "come here you. *arms open*"
+ ],
+ "love": [
+  "i like you. don't make it weird.",
+  "you're my favourite human. don't tell the others.",
+  "*happy panda noises*",
+  "we're best friends now. no take-backs."
+ ],
+ "hurt": [
+  "w-why would you throw me...? *sniff*",
+  "i thought we were friends... *rubs head*",
+  "that hurt. physically AND emotionally.",
+  "i'm a BABY. babies are not for throwing. *sniffle*"
+ ],
+ "hurtGentle": [
+  "hmph. that was rude.",
+  "*dusts self off* ...rude."
+ ],
+ "petAfterHurt": [
+  "...okay. i forgive you. a little.",
+  "*sniff* ...pats help. keep going."
+ ],
+ "jumpHappy": [
+  "hup!",
+  "boing! hehe",
+  "wheee~"
+ ],
+ "fellEdge": [
+  "phew... that was SCARY.",
+  "*shaky* ...who moved the edge?!"
+ ],
+ "leadStart": [
+  "ooh, where are we going?",
+  "holding hands! eee!",
+  "lead the way, captain!"
+ ],
+ "leadEnd": [
+  "that was fun! again?",
+  "best walk ever.",
+  "*happy sigh* thanks for the walk."
+ ],
+ "twirlHappy": [
+  "wheee~! again!",
+  "i'm a ballerina panda!",
+  "*twirls* look how graceful i am."
+ ],
+ "twirlShock": [
+  "w-what just happened? ...hehe?",
+  "WHAT. ...why am i laughing?",
+  "*spins* ...i didn't agree to that. hehe."
+ ],
+ "chakkar": [
+  "whoa... the room is going round and round...",
+  "chakkar aa raha hai... *wobble* ...hehe?",
+  "why are there three of you? ...hi. hi. hi.",
+  "*sways* i'm fine. the FLOOR is spinning. not me."
+ ],
+ "chakkarSit": [
+  "*plop* ...i'll just sit here till the world stops.",
+  "okay... no more spinning... *giggles weakly*"
+ ],
+ "flee": [
+  "WHOA WHOA WHOA—",
+  "the floor is SHRINKING!",
+  "AAAH make it stop!"
+ ],
+ "fleeSafe": [
+  "phew! who keeps shrinking the floor?!",
+  "*pant pant* ...made it. barely."
+ ],
+ "grump": [
+  "hmph. make up your mind.",
+  "*stomp stomp* fine. i'll MOVE.",
+  "oh sure, just move my floor. no warning. cool."
+ ],
+ "boing": [
+  "boing!",
+  "hup! new floor!",
+  "whoa, going up!"
+ ],
+ "hopDown": [
+  "hup! floor moved.",
+  "*plop*"
+ ],
+ "idle": [
+  "*stares at your cursor* ...it's plotting something.",
+  "being cute. professionally.",
+  "do you ever just... chew.",
+  "bored. entertain me. or bamboo.",
+  "i'm not judging you. *judges you*"
+ ]
+}
