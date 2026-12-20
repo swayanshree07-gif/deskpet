@@ -73,6 +73,35 @@ export const SCENES = [
     perFrame: `if (f === 4) runCommand("sl"); if (f === 46) runCommand("rm -rf ~/thesis"); if (f === 90) runCommand("git push --force");
                if (f === 130) { $("#modeBtn").click(); runPrompt("why is this STILL not working"); }` },
 
+  { name: "window-height", frames: 78,   // terminal gets taller (top moves up) -> boing; shorter -> hop down
+    setup: `__win(); winEl.style.left = "38%"; winEl.style.top = "56%"; __step(.02); const w = winRect(); __onWin(190); rz = { kind: "t" };
+            window.__ph = $("#term").offsetHeight; window.__t0 = winEl.offsetTop;
+            window.__C = { x: Math.round(w.l - 120), y: Math.round(w.t - 420), width: 620, height: Math.round(innerHeight - (w.t - 420)) }`, clip: "__C",
+    perFrame: `const set = d => { $("#term").style.height = (__ph + d) + "px"; winEl.style.top = (__t0 - d) + "px"; };
+               if (f >= 4 && f < 14) set((f - 3) * 12); if (f >= 44 && f < 54) set(120 - (f - 43) * 12); if (f === 70) rz = null;` },
+
+  { name: "place-on-terminal", frames: 66, // lift it off the floor and set it down gently on the terminal
+    setup: `__win(); winEl.style.left = "50%"; winEl.style.top = "52%"; __step(.02); const w = winRect(); __floor(w.l - 160);
+            window.__W = w; window.__C = { x: Math.round(w.l - 300), y: Math.round(w.t - 330), width: 720, height: Math.round(innerHeight - (w.t - 330)) }`, clip: "__C",
+    perFrame: `const gx = P.x, gy0 = floorY() - H * .6;
+               if (f < 6) __cur(gx + 120 - f * 20, gy0 - 40 + f * 7);
+               if (f === 6) { __cur(P.x, P.y - H * .6); startHold({ clientX: P.x, clientY: P.y - H * .6 }); window.__s = { x: P.x, y: P.y - H * .6 }; }
+               if (f > 6 && f <= 34) { const k = (f - 6) / 28, e = k * k * (3 - 2 * k), tx = (__W.l + __W.r) / 2, ty = __W.t - 20 - H * .6;
+                 __ptr(__s.x + (tx - __s.x) * e, __s.y + (ty - __s.y) * e - Math.sin(k * Math.PI) * 120, 1); }
+               if (f === 36) { ptr.vx = ptr.vy = 0; release(); } if (f === 40) __cur(__W.r + 60, __W.t - 160);` },
+
+  { name: "drop-on-terminal", frames: 60, // dropped from high up onto the terminal: bounce, squash, regain dignity
+    setup: `__win(); winEl.style.left = "38%"; winEl.style.top = "56%"; __step(.02); const w = winRect();
+            P.on = null; P.x = (w.l + w.r) / 2; P.y = w.t - 330; P.vx = P.vy = 0; P.thrown = false; setFace("shocked"); say("held", 1500); go("fall");
+            window.__C = { x: Math.round(w.l - 80), y: Math.round(w.t - 500), width: 540, height: Math.round(innerHeight - (w.t - 500)) }`, clip: "__C" },
+
+  { name: "throw-screen", frames: 120, fps: 12, scale: .55, // a real flick across the whole screen: wall bonk, tumble, landing
+    setup: `__win(); __floor(230); window.__C = { x: 0, y: 0, width: innerWidth, height: innerHeight }`, clip: "__C",
+    perFrame: `if (f < 4) __cur(P.x + 60 - f * 15, P.y - H * .55);
+               if (f === 4) { startHold({ clientX: P.x, clientY: P.y - H * .55 }); window.__s = { x: P.x, y: P.y - H * .55 }; }
+               if (f > 4 && f <= 9) __ptr(__s.x + (f - 4) * 170, __s.y - (f - 4) * 55, 1);
+               if (f === 10) release(); if (f === 12) __cur(1100, 120);` },
+
   { name: "rollercoaster-1", frames: 214, fps: 10, scale: .7,
     setup: `__floor(600); ptr.x = 600; window.__C = __around(600, 560, 500, innerHeight); ${timeline([
       [0, "0 min · happy 💕", `go("idle"); setFace("content", { blush: 1 }); ${hold} say("i'm so happy. nothing could possibly go wrong.", 2600)`],

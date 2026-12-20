@@ -710,6 +710,10 @@ function release() {
   grab = null; P.vx = clamp(ptr.vx, -2600, 2600); P.vy = clamp(ptr.vy, -2600, 2600); P.swing = 0;
   const spd = Math.hypot(P.vx, P.vy);
   P.thrown = spd > 900 ? "hard" : spd > 450 ? "soft" : false; P.jumping = false;
+  // set down gently with its feet a bit "inside" a window's top edge -> it sits on the window, not through it
+  const w = winRect();
+  if (!P.thrown && P.x > w.l + 6 && P.x < w.r - 6 && P.y >= w.t && P.y < w.t + H * .45) {
+    P.y = w.t; P.on = "win"; P.vx = P.vy = 0; P.spin = 0; P.rotTotal = 0; P.sq = .18; go("land"); setFace("content", { mouth: "w" }); return; }
   P.spin = P.thrown ? clamp(P.vx * .5 + (Math.random() - .5) * spd * .35, -1400, 1400) : 0; P.rotTotal = 0;
   if (P.thrown === "hard") { say("thrown", 1200); setFace("shocked"); feel({ fear: .25, sad: .2, anger: .1 }, "you threw me"); }
   go("fall");
@@ -1016,9 +1020,11 @@ function update(dt) {
     const w = wNow, half = W * .26, prev = lastWin || w;
     edgeSpeed = Math.max(Math.abs(w.l - prev.l), Math.abs(w.r - prev.r)) / Math.max(dt, 1 / 120);
     if (rz && rz.kind === "t" && Math.abs(w.t - P.y) > .5) {            // window height changed under it
-      if (w.t < P.y) { P.y = w.t; if (t - boingT > .45) { boingT = t; P.on = null; P.jumping = true; P.vy = -420; P.sq = .25; say("boing"); go("fall"); lastWin = w; return; } }
-      else { P.on = null; P.jumping = true; P.vy = -220; say("hopDown"); go("fall"); lastWin = w; return; }
+      // top rising: it gets carried up (wide-eyed), then hops happily once the window stops growing
+      if (w.t < P.y) { P.y = w.t; P.topMoveT = t; if (!P.hopPending) { P.hopPending = true; setFace("shocked", { fx: ["excl"] }); } }
+      else { P.on = null; P.jumping = true; P.vy = -220; say("hopDown"); go("fall"); lastWin = w; return; }   // top dropping: hop down after it
     } else if (Math.abs(P.y - w.t) > 2) P.y = w.t;
+    if (P.hopPending && t - P.topMoveT > .2) { P.hopPending = false; P.on = null; P.jumping = true; P.vy = -420; P.sq = .25; say("boing"); go("fall"); lastWin = w; return; }
     // window got narrower: fast = run in fear, slow = stomp over grumpily
     if (rz && (P.x < w.l + half || P.x > w.r - half) && !["flee", "grump", "held"].includes(state)) go(edgeSpeed > 500 ? "flee" : "grump");
     const off = P.x < w.l - 4 || P.x > w.r + 4;

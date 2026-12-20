@@ -75,6 +75,28 @@ Ignore PiaPia and it goes through the five stages of grief, plus a nap, plus a s
 </p>
 <p align="center"><sub>left: the descent. right: the recovery arc (you finally showed up).</sub></p>
 
+<details>
+<summary><b>📔 PiaPia's diary</b> (found under the bamboo. we read it. sorry.)</summary>
+
+> **dear diary,**
+>
+> **00:00** · human is here. life is perfect. bamboo is perfect. i am perfect. nothing could possibly go wrong.<br/>
+> **03:00** · human is "working". said psst. said hiii. waved. was ignored. noted.<br/>
+> **06:00** · threw a tantrum. a good one. stomping, steam, the works. human did not look up. unbelievable. i was *robbed*.<br/>
+> **09:00** · sad now. practising my puppy eyes in the reflection of the terminal. they are very good. nobody is looking.<br/>
+> **12:00** · crying. both eyes. this is going on the record.<br/>
+> **15:00** · cried myself to sleep. dreamt of bamboo. and of being patted. mostly the patting.<br/>
+> **18:00** · woke up. human still here. still not looking. i'll just... wait. i'm good at waiting. i'm a panda.<br/>
+> **18:42** · HEAD PAT. HEAD PAT!!! i forgive everything. i forgive SO much.<br/>
+> **18:43** · victory laps. hearts everywhere. i'm not even sorry.<br/>
+> **21:42** · snack. told the human about my dream while chewing. they didn't ask. they needed to know.<br/>
+> **24:42** · sitting very close to the human. not clingy. just... proximate.<br/>
+> **27:42** · back to normal. clock restarted. i remember everything.
+>
+> *p.s. the wall started it.*
+
+</details>
+
 On top of the roller coaster sits a slower layer of **feelings**: joy, love, anger, sadness and fear. Things you do nudge them. Throwing it adds fear and sadness, patting adds love, squishing its window adds anger. The overall feeling is only re-decided **every 10 minutes**, so it doesn't flip-flop like a cheap mood ring. When it does change, PiaPia *thinks about it first* (a little 💭 cloud) and tells you why: "💭 still a bit mad about earlier, honestly. (you threw me)". Quick reactions are still instant; the resting face just drifts back to whatever it's actually feeling.
 
 ### things you can do to it (and what it does back)
@@ -107,11 +129,14 @@ Snoring is a real 3-second breath cycle: mouth opens on the inhale, the nose bub
 
 ### physics, and windows that betray it
 
-It stands on top of your windows, walks to the edges, and sometimes slips off. When it falls off an edge, it's *scared*. When it jumps, it's *happy*. These are different things.
+It has gravity, bounce, squash and stretch, and opinions about all of them. It stands on top of your windows, walks to the edges, and sometimes slips off. When it falls off an edge, it's *scared*. When it jumps, it's *happy*. These are different things.
 
-<p align="center">
-  <img src="docs/media/edge-slip.gif" width="300" alt="walks to the window edge, wobbles, slips off: '*shaky* ...who moved the edge?!'"/>
-</p>
+| you | it |
+|---|---|
+| **lift it and set it down** on a window | <img src="docs/media/place-on-terminal.gif" width="330" alt="lifted off the floor ('ooo i can see my house from here'), set down on the terminal, sits there"/> |
+| **drop it** onto a window from up high | <img src="docs/media/drop-on-terminal.gif" width="260" alt="falls, bounces, squashes onto the terminal: 'wasn't me.'"/> |
+| **fling it across the screen** | <img src="docs/media/throw-screen.gif" width="330" alt="flies across the screen, bonks the wall ('the wall started it.'), tumbles, lands dizzy"/> |
+| nothing. it **wanders off the edge** by itself | <img src="docs/media/edge-slip.gif" width="260" alt="walks to the window edge, wobbles, slips off: '*shaky* ...who moved the edge?!'"/> |
 
 And when you resize the window it's sitting on:
 
@@ -119,11 +144,13 @@ And when you resize the window it's sitting on:
 |---|---|
 | squeeze the window **fast** | panic sprint to stay on. "the floor is SHRINKING!" then "phew!" |
 | squeeze it **slowly** | grumpy stomp, arms crossed. "hmph. make up your mind." |
-| change its **height** | hops up (or down) to the new top. "boing!" |
+| make it **taller** | gets carried up wide-eyed, then hops: "whoa, going up!" |
+| make it **shorter** | hops down after it. "*plop*" |
 
 <p align="center">
-  <img src="docs/media/window-flee.gif" width="300" alt="fast squeeze: panic run"/>
-  <img src="docs/media/window-grump.gif" width="300" alt="slow squeeze: grumpy stomp"/>
+  <img src="docs/media/window-flee.gif" width="260" alt="fast squeeze: panic run"/>
+  <img src="docs/media/window-grump.gif" width="260" alt="slow squeeze: grumpy stomp"/>
+  <img src="docs/media/window-height.gif" width="260" alt="taller: carried up, boing. shorter: plop"/>
 </p>
 
 ### terminal mode: it watches you work
