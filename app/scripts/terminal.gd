@@ -183,7 +183,7 @@ func claude(ev: String, d: Dictionary) -> void:
 			prompt(str(d.get("prompt", "")))
 		"done":
 			claude_busy_since = -1
-			if not p.state in ["work", "sleep"]: p.react("face", "robotDone", {"face": "giggle"})
+			if p.state != "sleep": p.react("face", "robotDone", {"face": "proud" if p.state == "work" else "giggle"})
 		"toolfail": p.react("laugh", "robotFailed")
 
 

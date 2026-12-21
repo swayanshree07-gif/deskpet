@@ -300,6 +300,7 @@ func _t_standby() -> void:
 	p.st = p.st_dur - .1
 	await _until_state(["eat"], 3)
 	expect(p.state == "eat" and absf(p.st_dur - p.BY_EAT) < 1, "then eats bamboo for 5 min")
+	if p.state != "eat": print("    by_step=%s by_left=%s st=%s st_dur=%s stage=%s phase=%s" % [p.by_step, p.by_left, p.st, p.st_dur, p.mood.stage, p.mood.phase]); note("eatfail")
 	var lonely0: float = p.mood.lonely
 	await _wait(2)
 	expect(p.mood.lonely <= lonely0 + .01, "doesn't get lonely while it snacks")
@@ -317,6 +318,10 @@ func _t_standby() -> void:
 	Engine.time_scale = 1.0
 	expect(hi - lo > m.width() - p.W() * 1.6 and p.state == "attention", "two laps all across the screen, then: notice me! (covered %d of %d px)" % [hi - lo, m.width()])
 	await shot("standby_02_attention")
+	await _until_state(["kiss"], 8)
+	expect(p.state == "kiss" and p.rig.face_name() == "kiss", "and blows you a kiss")
+	await _wait(.8)
+	await shot("standby_03_kiss")
 	m.fake_work = {"term": true, "open": true, "idle": 0.0}
 	await _until_state(["walk", "work"], 6)
 	expect(p.state in ["walk", "work"] and p.by_step == "", "you come back to the terminal: off to work")
@@ -452,6 +457,18 @@ func _t_work() -> void:
 	var lonely0: float = p.mood.lonely
 	await _wait(1)
 	expect(p.mood.lonely <= lonely0, "working together doesn't make it lonely")
+	var f := FileAccess.open(m.terminal.dir.path_join("events.jsonl"), FileAccess.WRITE)
+	f.store_line('{"k":"cmd","c":"git push --force","x":0}')
+	f.close()
+	await _wait(.7)
+	expect(p.state == "work" and p.rig.face_name() == "shocked" and p.rig.props.laptop.visible, "you force push while it works: gasps, laptop still out")
+	await shot("work_01b_react")
+	await _until_state(["work"], 1)
+	var t0r: float = m.clock
+	while m.clock - t0r < 5 and p.work_react_until > 0:
+		await _frames(1)
+	await _wait(.2)
+	expect(p.rig.face_name() == "debugging", "then back to its work face")
 	p.tea_t = p.TEA_EVERY - .2
 	await _wait(.6)
 	expect(p.state == "tea", "every 25 min: bamboo-tea break")

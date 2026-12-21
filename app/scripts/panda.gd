@@ -97,6 +97,9 @@ var by_step := ""                  # "", "drink", "eat", "patrol", "attention"
 var by_left := 0.0                 # time left in the drink / eat step (survives being picked up)
 var by_laps := 0
 var by_again := -1e9
+var work_react_until := 0.0       # reacting to your terminal while working (face + line, laptop stays)
+var work_react_kind := ""
+var work_quiet := false
 var menu_nap := false              # you sent it to bed from the menu: it sleeps until you wake it
 var dance_left := 0                # moves left in a dance routine from the menu
 const GRAVITY := 2400.0
@@ -544,6 +547,13 @@ func _work(dt: float) -> void:
 		say("sleepNag", 3.4, {"time": "%d:%02d" % [hour, Time.get_datetime_dict_from_system().minute]})
 	var c := fmod(work_t, WORK_TYPE + WORK_THINK + WORK_NOD)
 	var ph := 0 if c < WORK_TYPE else (1 if c < WORK_TYPE + WORK_THINK else 2)
+	if work_react_until > 0:
+		if t < work_react_until:
+			return                                          # still making the face about what you just did
+		work_react_until = 0
+		work_react_kind = ""
+		work_phase = -1
+		work_quiet = true
 	if ph == work_phase:
 		if ph == 2 and randf() < dt / 45.0: say("workNod", 1.8)
 		return
@@ -559,12 +569,13 @@ func _work(dt: float) -> void:
 			rig.show_props(["laptop", "arm_chin", "think_bubble"])
 			rig.arm_p[0].visible = false                    # that paw is on its chin
 			rig.arm_p[1].visible = true
-			if randf() < .5: say("workThink", 2.2)
+			if randf() < .5 and not work_quiet: say("workThink", 2.2)
 		2:
 			rig.set_face("debugging", {"eye": "closed", "mouth": "w"})
 			rig.show_props(["laptop", "arms_folded"])
 			rig.show_arms(false)
-			say("workNod", 1.8)
+			if not work_quiet: say("workNod", 1.8)
+	work_quiet = false
 
 
 ## Which walk: droopy when sad, swaying with eyes closed after a pat (or when it's in love), normal otherwise.
@@ -716,6 +727,14 @@ func start_walk(x: float = NAN) -> void:
 ## A reaction from terminal mode (only if it's standing somewhere).
 func react(kind: String, key: String, vars: Dictionary = {}, secs: float = 2.8) -> void:
 	if on == "" or state == "held" or menu_nap:
+		return
+	if state == "work":                                     # it's watching you work: react without leaving the laptop
+		var face: String = {"face": vars.get("face", "smug"), "laugh": "laugh", "gasp": "shocked", "hide": "shocked", "tantrum": "hmph"}.get(kind, "smug")
+		rig.set_face(face)
+		work_react_kind = kind
+		work_react_until = t + maxf(secs, 2.4)
+		say(key, secs, vars)
+		if kind in ["gasp", "hide"]: sq = -.18
 		return
 	if kind == "tantrum":
 		tantrum_pool = key
@@ -1338,7 +1357,8 @@ func _update_state(dt: float) -> void:
 			if absf(walk_target - position.x) > 60:
 				flip = int(dir) if dir != 0 else flip
 				position.x += dir * 95 * dt
-			if st > st_dur: _end()
+			if st > st_dur: go("kiss")                          # puppy eyes didn't work? a kiss, then
+
 		"tantrum":
 			if randf() < dt * 3: puff("text", position + Vector2(randf_range(-60, 60), -H() * randf_range(.6, .9)), 1.2, ["hmph!", "stomp!", "😤"].pick_random(), 16, Color("#E0506A"))
 			if st > st_dur: _end()
@@ -1496,6 +1516,12 @@ func _pose(dt: float) -> void:
 			p.armL = 120 + s * 30; p.armR = -120 + s * 30; p.earL = -18; p.earR = 18
 		"work":
 			p.bob = 6; p.legL = [-8, -4, -12]; p.legR = [8, -4, 12]
+			if work_react_until > 0:
+				match work_react_kind:
+					"laugh": p.bob = 6 + absf(sin(t * 18)) * 3; p.headR = sin(t * 9) * 4
+					"gasp", "hide": p.headY = -5; p.earL = -14; p.earR = 14
+					"tantrum": p.headR = sin(t * 16) * 6
+					_: p.headR = sin(t * 2.5) * 3
 			match work_phase:
 				0:                                                  # typing behind the screen: paws hidden, arms bobbing in turn
 					var k := sin(t * 22)
