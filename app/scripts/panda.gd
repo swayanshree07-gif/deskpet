@@ -89,6 +89,16 @@ var bat_plugged := true
 var commuting := false             # walking to its work corner
 var greeted := false               # waved hello since starting
 var last_climb := -1e9
+# terminal open but you're off doing something else: drink 5 min -> eat 5 min -> two laps of the screen -> attention
+const BY_DRINK := 300.0
+const BY_EAT := 300.0
+const BY_REST := 300.0             # normal panda life before the routine starts again
+var by_step := ""                  # "", "drink", "eat", "patrol", "attention"
+var by_left := 0.0                 # time left in the drink / eat step (survives being picked up)
+var by_laps := 0
+var by_again := -1e9
+var menu_nap := false              # you sent it to bed from the menu: it sleeps until you wake it
+var dance_left := 0                # moves left in a dance routine from the menu
 const GRAVITY := 2400.0
 const REACH := -46.0               # arm angle that puts its paws on the laptop keys (left arm; right is mirrored)
 const THROW_CARRY := .72           # share of your hand's speed a throw gives it (it has some weight)
@@ -230,6 +240,8 @@ func _leave_ground() -> void:
 # ================================================================ states
 
 func go(s: String, dur: float = 0.0) -> void:
+	if menu_nap and not s in ["sleep", "held", "fall", "land"]:
+		s = "sleep"                                        # nothing wakes it but you (picked up, it dozes off again)
 	if world.args.has("log"):
 		print("%7.2f  %-10s on=%-5s x=%4d y=%4d  %s" % [world.clock, s, on, int(position.x), int(position.y), mood.describe()])
 	state = s
@@ -273,7 +285,7 @@ func _on_enter(s: String) -> void:
 			if randf() < .55: say("cozy", 3)
 		"sleep":
 			rig.set_face("asleep")
-			st_dur = 9
+			st_dur = 9e9 if menu_nap else 9
 		"work":
 			st_dur = 9e9
 			work_phase = -1                                   # set up the phase's pose on the first frame
@@ -464,8 +476,13 @@ func _end() -> void:
 ## Real panda nature: lots of eating, food-coma naps, slow walks.
 func _next_behaviour(prev: String) -> void:
 	if _wants_work():
+		by_step = ""
 		go_work()
 		return
+	if _wants_standby():
+		_standby_next()
+		return
+	by_step = ""
 	if prev == "eat" and randf() < .6:
 		go("sleep")
 		return
@@ -563,6 +580,49 @@ func work_spot() -> float:
 
 
 ## Head to the work corner (hop off a window first), then open the laptop.
+## Your terminal's open, but you're busy somewhere else.
+func _wants_standby() -> bool:
+	return on != "" and not menu_nap and mood.phase == "" and mood.stage == 0 and world.terminal_open() \
+		and not world.at_terminal() and (by_step != "" or world.clock > by_again)
+
+
+func _standby_next() -> void:
+	if by_step in ["drink", "eat"] and state == ("tea" if by_step == "drink" else "eat"):
+		by_left = maxf(0, st_dur - st)                       # finished (or nearly) on its own
+	if by_step in ["drink", "eat"] and by_left > 5:            # interrupted (picked up, patted): carry on
+		_standby_step(by_step)
+		return
+	match by_step:
+		"": by_left = BY_DRINK; _standby_step("drink")
+		"drink": by_left = BY_EAT; _standby_step("eat")
+		"eat":
+			by_step = "patrol"
+			by_laps = 2
+			_patrol()
+		"patrol":
+			if by_laps > 0: _patrol()
+			else:
+				by_step = "attention"
+				go("attention")
+		_:
+			by_step = ""
+			by_again = world.clock + BY_REST
+			go("idle")
+
+
+func _standby_step(step: String) -> void:
+	by_step = step
+	go("tea" if step == "drink" else "eat")
+	st_dur = by_left
+
+
+## One lap: all the way to the far side of the screen.
+func _patrol() -> void:
+	var lo: float = W() * .6
+	var hi: float = world.width() - W() * .6
+	start_walk(lo if absf(position.x - hi) < absf(position.x - lo) else hi)
+
+
 func go_work() -> void:
 	if on == "win":
 		var p := platform()
@@ -607,6 +667,32 @@ func dance(kind: String = "") -> void:
 	go(kind)
 
 
+## From the menu: a whole routine, twirl and ballet taking turns.
+func dance_routine(moves: int = 4) -> void:
+	dance_left = moves - 1
+	dance()
+
+
+## From the menu: off to bed until you say so.
+func nap() -> void:
+	menu_nap = true
+	if on != "": go("sleep")
+
+
+func wake() -> void:
+	menu_nap = false
+	if state == "sleep": go("yawn")
+
+
+## The end of one dance move: the next one in the routine, or done.
+func _dance_next(was: String) -> bool:
+	if dance_left <= 0:
+		return false
+	dance_left -= 1
+	go("ballet" if was == "twirl" else "twirl")
+	return true
+
+
 func start_walk(x: float = NAN) -> void:
 	var p := platform()
 	var hop := {}
@@ -629,7 +715,7 @@ func start_walk(x: float = NAN) -> void:
 
 ## A reaction from terminal mode (only if it's standing somewhere).
 func react(kind: String, key: String, vars: Dictionary = {}, secs: float = 2.8) -> void:
-	if on == "" or state == "held":
+	if on == "" or state == "held" or menu_nap:
 		return
 	if kind == "tantrum":
 		tantrum_pool = key
@@ -867,8 +953,13 @@ func tick(dt: float) -> void:
 	work_check -= dt
 	if work_check < 0:
 		work_check = 1
-		if state in ["idle", "walk", "mischief", "royal"] and not commuting and _wants_work():
+		if not commuting and _wants_work() and (state in ["idle", "walk", "mischief", "royal"] or (by_step != "" and state in ["tea", "eat", "attention"])):
+			by_step = ""
 			go_work()
+		elif by_step in ["drink", "eat"] and state == ("tea" if by_step == "drink" else "eat"):
+			by_left = maxf(0, st_dur - st)
+		elif by_step == "" and state in ["idle", "walk", "mischief", "royal"] and not commuting and _wants_standby():
+			_standby_next()
 	if not greeted and on != "" and state == "idle" and not world.testing:
 		greeted = true
 		go("hello")
@@ -1084,10 +1175,13 @@ func _update_state(dt: float) -> void:
 			var p := platform()
 			if on == "win" and (position.x < p.x + 8 or position.x > p.y - 8):
 				go("edge")
-			elif not commuting and walk_kind() != "sad" and t - last_climb > 3 and _try_climb(dir):
+			elif not commuting and by_step != "patrol" and walk_kind() != "sad" and t - last_climb > 3 and _try_climb(dir):
 				return
 			elif absf(walk_target - position.x) < 4:
 				if commuting: go_work()
+				elif by_step == "patrol":
+					by_laps -= 1
+					_standby_next()
 				else: go("idle")
 		"flee", "grump":
 			var w: Variant = world.window_by_id(win_id)
@@ -1137,6 +1231,7 @@ func _update_state(dt: float) -> void:
 			position.x = nx
 			if st > st_dur:
 				tw_a = 0
+				if _dance_next("twirl"): return
 				rig.set_face("giggle")
 				notes()
 				say("twirlHappy")
@@ -1154,6 +1249,7 @@ func _update_state(dt: float) -> void:
 			pirouette = e * TAU * 3
 			if st > st_dur:
 				pirouette = 0
+				if _dance_next("ballet"): return
 				rig.set_face("proud")
 				notes()
 				say("twirlHappy")

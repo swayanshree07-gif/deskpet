@@ -177,6 +177,8 @@ A small sample of its repertoire:
 
 **Work mode.** While you're working in a terminal (or Claude is working for you), PiaPia waddles to the bottom-right corner, puts its specs on and opens its tiny laptop. Then it loops: types away for 3 minutes (keyboard hidden behind the screen, obviously), thinks for 1 (eyes up, paw on chin), nods for 1 ("mm. mm.", arms folded, totally following). Bamboo tea every 25 minutes, a mandatory stretch after an hour nonstop, and after 1 am it tells you to go to bed. Seven quiet minutes and it falls asleep on the keyboard; come back and it swears it was compiling. It only ever knows *that* you typed, never *what*.
 
+If your terminal is open but you're off doing something else, it keeps itself busy: 5 minutes sipping from its cup, 5 minutes of bamboo, two laps all the way across the screen, and then it comes to find you.
+
 **The plan for the real app:** while you're in a terminal, an AI writes PiaPia's lines and moods on the spot, based on what it actually sees (commands, errors, prompts). Everywhere else on the desktop it sticks to its own hand-written lines. An instant hand-written reaction plays first, the AI line follows, and if the AI is slow or offline, the hand-written lines carry on alone. It's strictly opt-in: secret-looking commands (tokens, passwords, `export SECRET=...`, `.env`) are never sent, everything sent is logged locally, and there's a pause hotkey.
 
 ### speech etiquette

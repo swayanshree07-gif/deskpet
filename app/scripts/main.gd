@@ -109,9 +109,11 @@ func _on_menu(id: int) -> void:
 		0:
 			if panda.on != "": panda.go("eat")
 		1:
-			if panda.on != "": panda.go("sleep")
+			if panda.menu_nap: panda.wake()
+			else: panda.nap()
+			menu.set_item_text(menu.get_item_index(1), "Wake up" if panda.menu_nap else "Nap time")
 		2:
-			if panda.on != "": panda.dance()
+			if panda.on != "" and not panda.menu_nap: panda.dance_routine()
 		3:
 			panda.mood.speed = "real" if panda.mood.speed == "demo" else "demo"
 			menu.set_item_checked(menu.get_item_index(3), panda.mood.speed == "demo")
@@ -173,6 +175,20 @@ func windows() -> Array:
 
 
 ## You're in a terminal (it's the focused window), or Claude Code is working on something you asked.
+## A terminal window is open somewhere (focused or not).
+func terminal_open() -> bool:
+	if fake_work != null:
+		return fake_work.get("open", fake_work.term)
+	if testing:
+		return false                                       # self-tests only see their pretend terminal
+	if terminal.claude_busy():
+		return true
+	for w in sense.windows():
+		if w.get("term", false):
+			return true
+	return false
+
+
 func at_terminal() -> bool:
 	if fake_work != null:
 		return fake_work.term

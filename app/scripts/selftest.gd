@@ -14,7 +14,7 @@ func run(main: Node, name: String, shots: String) -> void:
 	dir = shots
 	DirAccess.make_dir_recursive_absolute(dir)
 	await _wait(.2)
-	var names := ["basic", "hello", "windows", "climb", "taskbar", "dance", "ballet", "walk", "work", "battery", "lead", "terminal", "mood"] if name == "all" else [name]
+	var names := ["basic", "hello", "menu", "windows", "climb", "taskbar", "dance", "ballet", "walk", "work", "standby", "battery", "lead", "terminal", "mood"] if name == "all" else [name]
 	for n in names:
 		print("== ", n)
 		await call("_t_" + n)
@@ -46,6 +46,13 @@ func expect(ok: bool, what: String) -> void:
 
 
 ## Put it down standing on the floor at x, calm.
+## Wait until the panda is in one of these states (or give up after `secs`).
+func _until_state(states: Array, secs: float) -> void:
+	var t0: float = m.clock
+	while m.clock - t0 < secs and not p.state in states:
+		await _frames(1)
+
+
 func reset(x: float) -> void:
 	m.fake_windows = null
 	m.fake_bars = null
@@ -252,6 +259,70 @@ func _t_hello() -> void:
 	expect(p.state != "hello", "then gets on with its day")
 
 
+func _t_menu() -> void:
+	reset(400)
+	m._on_menu(1)
+	await _wait(.4)
+	expect(p.state == "sleep" and m.menu.get_item_text(m.menu.get_item_index(1)) == "Wake up", "Nap time: asleep, option now says Wake up")
+	await _wait(12)
+	p.go("idle")                                        # anything trying to get it up
+	m._on_menu(0)
+	await _wait(.4)
+	expect(p.state == "sleep", "still asleep after 12 s and a snack offer: only you wake it")
+	await shot("menu_01_nap")
+	m._on_menu(1)
+	await _wait(.4)
+	expect(p.state == "yawn" and m.menu.get_item_text(m.menu.get_item_index(1)) == "Nap time", "Wake up: yawns, option back to Nap time")
+	await _wait(3)
+	m._on_menu(0)
+	await _wait(.4)
+	expect(p.state == "eat", "Feed bamboo: eats")
+	await _wait(9)
+	expect(p.state != "eat", "and stops on its own")
+	reset(400)
+	m._on_menu(2)
+	var seen := []
+	for i in 160:
+		await _wait(.1)
+		if p.state in ["twirl", "ballet"] and (seen.is_empty() or seen[-1] != p.state):
+			seen.append(p.state)
+	expect(seen.size() >= 4 and seen.has("twirl") and seen.has("ballet"), "Dance!: a routine, both twirls taking turns (%s)" % " > ".join(seen))
+
+
+func _t_standby() -> void:
+	reset(400)
+	m.fake_work = {"term": false, "open": true, "idle": 0.0}
+	p.by_again = -1e9
+	p.go("idle")
+	await _until_state(["tea"], 7)
+	expect(p.state == "tea" and p.by_step == "drink" and absf(p.st_dur - p.BY_DRINK) < 1, "terminal open, you're elsewhere: sips from its cup for 5 min")
+	await shot("standby_01_drink")
+	p.st = p.st_dur - .1
+	await _until_state(["eat"], 3)
+	expect(p.state == "eat" and absf(p.st_dur - p.BY_EAT) < 1, "then eats bamboo for 5 min")
+	var lonely0: float = p.mood.lonely
+	await _wait(2)
+	expect(p.mood.lonely <= lonely0 + .01, "doesn't get lonely while it snacks")
+	p.st = p.st_dur - .1
+	await _until_state(["walk"], 3)
+	var x0: float = p.position.x
+	var lo := x0
+	var hi := x0
+	var laps_seen := 0
+	Engine.time_scale = 4.0
+	var t0: float = m.clock
+	while m.clock - t0 < 160 and p.by_step == "patrol":
+		lo = minf(lo, p.position.x); hi = maxf(hi, p.position.x)
+		await _frames(1)
+	Engine.time_scale = 1.0
+	expect(hi - lo > m.width() - p.W() * 1.6 and p.state == "attention", "two laps all across the screen, then: notice me! (covered %d of %d px)" % [hi - lo, m.width()])
+	await shot("standby_02_attention")
+	m.fake_work = {"term": true, "open": true, "idle": 0.0}
+	await _until_state(["walk", "work"], 6)
+	expect(p.state in ["walk", "work"] and p.by_step == "", "you come back to the terminal: off to work")
+	m.fake_work = null
+
+
 func _t_climb() -> void:
 	reset(200)
 	var w := {"id": 9, "x": m.area.position.x + 420, "y": m.area.position.y + m.floor_y() - 110, "w": 360, "h": 116, "focus": false, "term": false}
@@ -349,7 +420,8 @@ func _t_work() -> void:
 		await _wait(.5)
 	expect(p.state == "work" and p.rig.props.laptop.visible and absf(p.position.x - p.work_spot()) < 16,
 		"bottom-right corner: gets out its laptop (x=%d of %d)" % [p.position.x, m.width()])
-	expect(p.work_phase == 0 and p.rig.arm_p[0].visible and p.rig.props.type_lines != null, "loop 1: typing")
+	await _wait(.3)
+	expect(p.work_phase == 0 and p.rig.arm_p[0].visible and p.rig.face_name() == "debugging", "loop 1: typing")
 	await shot("work_01_typing")
 	p.work_t = p.WORK_TYPE - .2
 	await _wait(.5)
@@ -384,15 +456,15 @@ func _t_work() -> void:
 	await _wait(.6)
 	expect(p.state == "tea", "every 25 min: bamboo-tea break")
 	await shot("work_04_tea")
-	await _wait(6.5)
+	await _until_state(["work"], 10)
 	expect(p.state == "work", "then back to work")
 	p.streak = p.STRETCH_AFTER - .2
-	await _wait(.8)
+	await _until_state(["stretch"], 3)
 	expect(p.state == "stretch", "an hour nonstop: stretch")
 	await shot("work_05_stretch")
-	await _wait(5)
+	await _until_state(["work"], 10)
 	m.fake_work.idle = 430.0
-	await _wait(.5)
+	await _until_state(["sleep"], 3)
 	expect(p.state == "sleep" and p.work_nap and p.rig.props.laptop.visible, "7 quiet minutes: asleep at the laptop")
 	await shot("work_06_nap")
 	await _wait(3)

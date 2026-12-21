@@ -186,7 +186,9 @@ func on_end() -> bool:
 
 
 func tick(dt: float, present: bool) -> void:
-	if p.state in ["work", "tea", "stretch"] or p.work_nap:
+	if p.by_step in ["drink", "eat", "patrol"]:
+		pass                                                # busy with its own things while you're elsewhere
+	elif p.state in ["work", "tea", "stretch"] or p.work_nap:
 		lonely = maxf(0, lonely - dt)                       # working together counts as being together
 	elif present and phase == "" and not p.state in ["held", "pet", "reunion", "hug"]:
 		lonely += dt
