@@ -7,7 +7,7 @@ The short version is in the [README](../README.md); what it does is in [FEATURES
 - **Linux:** X11 or Wayland (GNOME on Wayland works; PiaPia runs through XWayland) and a GPU with OpenGL 3.3
   - to sit on your windows: GNOME 45 or newer (a small bridge extension, installed in step 3). Without it PiaPia still works, it just only knows about the floor.
 - **Windows:** 10 or 11 (PowerShell 5.1, which Windows already has)
-- [Godot **4.8**](https://godotengine.org/download), the standard build (not .NET), unless you use the ready-made Windows `PiaPia.exe`
+- [Godot **4.8**](https://godotengine.org/download), the standard build (not .NET), unless you use the ready-made Windows download. Rename the downloaded file (`Godot_v4.8-stable_linux.x86_64` / `Godot_v4.8-stable_win64.exe`) to `godot` (`godot.exe`) and put it on your PATH so the `godot` command below works. Distro packages are often older than 4.8.
 - **for terminal mode** (optional): bash, zsh, fish or PowerShell, and Swan (your AI coding assistant) if you want it reacting to your prompts
 
 ## Setup, step by step
@@ -17,20 +17,20 @@ The short version is in the [README](../README.md); what it does is in [FEATURES
    git clone https://github.com/swayanshree07-gif/deskpet.git
    cd deskpet
    ```
-   On Windows you can grab `PiaPia.exe` from [Releases](https://github.com/swayanshree07-gif/deskpet/releases) instead.
+   On Windows you can instead download **`PiaPia-windows.zip`** from [Releases](https://github.com/swayanshree07-gif/deskpet/releases) and unzip it: it has `PiaPia.exe` and the `integrations` folder, so every step below works from that folder without Godot.
 
 2. **Start it**
    ```bash
    godot --path app
    ```
-   (or double-click `PiaPia.exe`). PiaPia drops onto your screen, waves hello and blows you a kiss, then gets to work if a terminal is open. Only the panda catches your mouse; the rest of your desktop works as usual. It always starts in casual mode.
+   (or double-click `PiaPia.exe`; the first time, Windows may say *"Windows protected your PC"* because the app isn't signed: click **More info → Run anyway**). PiaPia drops onto your screen, waves hello and blows you a kiss, then gets to work if a terminal is open. Only the panda catches your mouse; the rest of your desktop works as usual. It always starts in casual mode.
 
 3. **Let it see your windows and your terminal, and set up the shortcuts** (once)
    ```bash
    integrations/install.sh                                              # Linux: everything
    integrations/install.sh --keys                                       # ...or pick: --gnome, --shell, --swan, --keys, --autostart
    powershell -ExecutionPolicy Bypass -File integrations\install.ps1    # Windows
-   powershell -ExecutionPolicy Bypass -File integrations\install.ps1 -Exe C:\path\to\PiaPia.exe   # Windows, with the .exe
+   powershell -ExecutionPolicy Bypass -File integrations\install.ps1 -Exe C:\path\to\PiaPia.exe   # Windows, if it can't find PiaPia.exe
    ```
    - From now on PiaPia also starts by itself every time you log in, waving hello.
    - **Linux:** log out and back in once so GNOME loads the bridge, and open a new terminal for the shell hook. The keyboard shortcuts work straight away.
