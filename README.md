@@ -18,7 +18,7 @@ PiaPia is a desktop pet for Linux and Windows: 85% mischievous troublemaker, 15%
   <img src="docs/media/terminal.gif" width="300" alt="laughs at sl, hides from rm -rf, gasps at a Monday force push"/>
 </p>
 
-### the brief, more or less
+### PiaPia, in my words
 
 > "it should be super cute uk... a baby panda in diapers n a red bow tie who thinks he owns the whole desktop"
 

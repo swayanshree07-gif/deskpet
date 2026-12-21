@@ -3,7 +3,7 @@
 #   --gnome    window + cursor bridge (GNOME Shell extension; active after you log out and back in)
 #   --shell    terminal mode for your shell (bash / zsh / fish)
 #   --claude   PiaPia reacts to your Claude Code prompts
-#   --keys     keyboard shortcuts: Ctrl+Alt+F feed, N nap/wake, B dance, W work mode, C casual mode, P preview, Q quit
+#   --keys     keyboard shortcuts: Ctrl+Alt+H bring PiaPia back, Ctrl+Alt+F feed, N nap/wake, B dance, W work mode, C casual mode, P preview, Q quit
 #   --remove   undo all of the above
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -43,12 +43,12 @@ PY
 
 keys() {   # $1 = add | remove   (GNOME custom shortcuts; they work right away, no re-login)
   command -v gsettings >/dev/null || { echo "(no gsettings: skipping keyboard shortcuts)"; return; }
-  python3 - "$1" "$here/keys/piapia-key.sh" <<'PY2'
-import ast, subprocess, sys
-mode, script = sys.argv[1], sys.argv[2]
+  python3 - "$1" "$here/keys/piapia-key.sh" "$(command -v godot || command -v godot4 || true)" <<'PY2'
+import ast, os, subprocess, sys
+mode, script, godot = sys.argv[1], sys.argv[2], os.path.realpath(sys.argv[3]) if sys.argv[3] else ""
 base = "org.gnome.settings-daemon.plugins.media-keys"
 root = "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/"
-keys = {"feed": "f", "nap": "n", "dance": "b", "work": "w", "casual": "c", "preview": "p", "quit": "q"}
+keys = {"start": "h", "feed": "f", "nap": "n", "dance": "b", "work": "w", "casual": "c", "preview": "p", "quit": "q"}
 def gs(*a): return subprocess.run(["gsettings", *a], capture_output=True, text=True, check=True).stdout.strip()
 cur = gs("get", base, "custom-keybindings").replace("@as", "").strip()
 paths = [p for p in (ast.literal_eval(cur) if cur else []) if "/piapia-" not in p]
@@ -58,7 +58,8 @@ if mode == "add":
         rel = f"{base}.custom-keybinding:{path}"
         q = lambda v: '"' + v.replace("\\", "\\\\").replace('"', '\\"') + '"'   # as a GVariant string
         gs("set", rel, "name", q(f"PiaPia: {action}"))
-        gs("set", rel, "command", q(f"'{script}' {action}"))
+        extra = f" '{godot}'" if action == "start" and godot else ""   # the shortcut runs without your shell's PATH
+        gs("set", rel, "command", q(f"'{script}' {action}{extra}"))
         gs("set", rel, "binding", q(f"<Control><Alt>{k}"))
         paths.append(path)
 else:
@@ -110,5 +111,5 @@ if want --claude; then
 fi
 if want --keys; then
   keys add
-  echo "✓ keyboard shortcuts: Ctrl+Alt+F feed · N nap/wake · B dance · W work mode · C casual mode · P preview · Q quit"
+  echo "✓ keyboard shortcuts: Ctrl+Alt+H bring PiaPia back · Ctrl+Alt+F feed · N nap/wake · B dance · W work mode · C casual mode · P preview · Q quit"
 fi

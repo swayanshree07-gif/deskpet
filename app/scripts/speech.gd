@@ -1,5 +1,5 @@
 extends Control
-## PiaPia's speech bubble, with the prototype's pacing rules:
+## PiaPia's speech bubble, with its pacing rules:
 ## things YOU do (click, throw, lift, start patting) get an instant answer; its own thoughts and moods
 ## speak at most once a minute, after a little "thinking" cloud.
 

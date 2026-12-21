@@ -7,14 +7,13 @@ extends Node2D
 ##                      --windowed    small normal window instead of the full overlay
 ##                      --debug       show state / mood / feeling under the panda
 ##                      --log         print every behaviour change
-##                      --test=NAME --shots=DIR   run a scripted self-test (see selftest.gd), then quit
+##                      --test=NAME --shots=DIR   run a scripted self-test (when present), then quit
 
 const Panda := preload("res://scripts/panda.gd")
 const Speech := preload("res://scripts/speech.gd")
 const Particles := preload("res://scripts/particles.gd")
 const Sense := preload("res://scripts/sense.gd")
 const Terminal := preload("res://scripts/terminal.gd")
-const SelfTest := preload("res://scripts/selftest.gd")
 
 const CA := KEY_MASK_CTRL | KEY_MASK_ALT
 const KEYS := {0: CA | KEY_F, 1: CA | KEY_N, 2: CA | KEY_B, 3: CA | KEY_P, 4: CA | KEY_W, 5: CA | KEY_C, 9: CA | KEY_Q}
@@ -75,6 +74,9 @@ func _ready() -> void:
 	ui.add_child(speech)
 	panda.setup(self)
 	terminal = Terminal.new(panda)
+	if not testing and _already_running():
+		get_tree().quit()                                  # Ctrl+Alt+H while it's already here: one PiaPia is plenty
+		return
 	_build_menu()
 	if args.has("debug") or testing:
 		debug_label = Label.new()
@@ -82,10 +84,28 @@ func _ready() -> void:
 		debug_label.add_theme_color_override("font_outline_color", Color.WHITE)
 		debug_label.add_theme_constant_override("outline_size", 5)
 		ui.add_child(debug_label)
-	if testing:
-		var t := SelfTest.new()
+	if testing and ResourceLoader.exists("res://scripts/selftest.gd"):
+		var t: Node = load("res://scripts/selftest.gd").new()
 		add_child(t)
 		t.run(self, str(args.test), str(args.get("shots", OS.get_user_data_dir().path_join("shots"))))
+
+
+## Only one PiaPia at a time: its process id lives next to its events inbox.
+func _already_running() -> bool:
+	var f: String = terminal.dir.path_join("pid")
+	if FileAccess.file_exists(f):
+		var other := int(FileAccess.get_file_as_string(f).strip_edges())
+		if other > 0 and other != OS.get_process_id() and _alive(other):
+			return true
+	var w := FileAccess.open(f, FileAccess.WRITE)
+	if w: w.store_string(str(OS.get_process_id()))
+	return false
+
+
+func _alive(pid: int) -> bool:
+	if OS.get_name() == "Linux":
+		return DirAccess.dir_exists_absolute("/proc/%d" % pid)   # Godot can only ask about its own children here
+	return OS.is_process_running(pid)
 
 
 func _exit_tree() -> void:
@@ -107,7 +127,7 @@ func _build_menu() -> void:
 	menu.add_check_item("Fast mood preview", 3, KEYS[3])
 	menu.set_item_checked(menu.get_item_index(3), panda.mood.speed == "demo")
 	menu.add_separator()
-	menu.add_item("Quit PiaPia", 9, KEYS[9])
+	menu.add_item("Quit PiaPia (Ctrl+Alt+H brings it back)", 9, KEYS[9])
 	menu.id_pressed.connect(_on_menu)
 	add_child(menu)
 

@@ -1,5 +1,5 @@
 extends RefCounted
-## The mood roller coaster and the feelings layer (ported from the prototype).
+## The mood roller coaster and the feelings layer.
 ##
 ## Roller coaster: loneliness grows while you're around but not playing with it.
 ##   0 happy -> 1 wants attention -> 2 tantrum -> 3 sad -> 4 crying (3 minutes per step)

@@ -18,7 +18,6 @@ The whole panda, in detail: its character, both modes, every action and animatio
 13. [All 29 faces](#13-all-29-faces)
 14. [Every animation, at a glance](#14-every-animation-at-a-glance)
 15. [Privacy](#15-privacy)
-16. [Roadmap](#16-roadmap) · [Repo tour](#17-repo-tour)
 
 ---
 
@@ -35,6 +34,13 @@ A baby panda in a diaper and a red bow tie who thinks it runs your desktop. **85
 | 🗯️ Snark | **200**/100 | not a typo |
 
 **The look.** Round, black and white, eyes with white eye-whites so you can always tell what it's thinking (it's usually judging). It turns sideways to walk, and the walk shows how it feels: a slow droopy waddle when it's sad, a regular little waddle normally, and after a pat a happy sway with its eyes closed and music notes, like it's listening to a song. Specs go on when it works. It's 170 px tall, so it sits next to your work without covering it.
+
+<p align="center">
+  <img src="media/walk-sad.gif" width="270" alt="sad: a slow droopy waddle"/>
+  <img src="media/walk.gif" width="270" alt="a regular little waddle"/>
+  <img src="media/walk-happy.gif" width="270" alt="after a pat: a happy sway with its eyes closed"/>
+</p>
+<p align="center"><sub>sad · normal · happy</sub></p>
 
 **Its eyes follow your pointer** all the time, except while it's nodding along (eyes closed) or thinking (eyes up and to the right, unless your pointer comes close, then it looks at you).
 
@@ -100,10 +106,11 @@ For when you want it next to you, not all over your screen.
 
 ## 4. Shortcuts and the menu
 
-Once installed (`integrations/install.sh` on Linux; built in on Windows), these work from anywhere, no clicking needed:
+Once installed (`integrations/install.sh` on Linux, `integrations\install.ps1` on Windows), these work from anywhere, no clicking needed:
 
 | keys | does |
 |---|---|
+| **Ctrl+Alt+H** | bring PiaPia back after you quit it (does nothing if it's already here) |
 | **Ctrl+Alt+F** | feed bamboo: it eats, then stops on its own |
 | **Ctrl+Alt+N** | nap time. press again to wake it up. it does *not* wake up on its own: not for food, not for work, not for you poking it |
 | **Ctrl+Alt+B** | a dance: a 4-move routine of twirls and ballet spins (ballet only in work mode) |
@@ -114,6 +121,8 @@ Once installed (`integrations/install.sh` on Linux; built in on Windows), these 
 
 The same options are in its right-click menu, with the shortcut shown next to each. "Nap time" turns into "Wake up" while it's sleeping.
 
+**Quit and come back.** *Quit PiaPia* in the menu (or Ctrl+Alt+Q) closes it. **Ctrl+Alt+H** brings it back, waving. You can also start it again from the Start menu (Windows) or with `godot --path app`. Only one PiaPia ever runs at a time.
+
 ---
 
 ## 5. Things you can do to it
@@ -123,7 +132,7 @@ The same options are in its right-click menu, with the shortcut shown next to ea
 | **rub / circle its head** → patting | <img src="media/pet.gif" width="300" alt="hearts, love eyes, 'i'm not purring. pandas don't purr. *purrs*'"/> |
 | **click it** five times → you've been warned | <img src="media/boop-x5.gif" width="300" alt="boop, boop, boop tax, 'one more boop and i bite. softly. but with intent.'"/> |
 | **circle the pointer round its belly** → it dances round and round, both paws up | <img src="media/dance.gif" width="300" alt="dances in a little circle, back view on the far side, 'i'm a ballerina panda!'"/> |
-| **click its feet** → a *happy* jump (jumping ≠ falling, as per the brief) | <img src="media/jump.gif" width="300" alt="hup! boing!"/> |
+| **click its feet** → a *happy* jump (jumping is happy, falling is scary: different things) | <img src="media/jump.gif" width="300" alt="hup! boing!"/> |
 | **double-click, then move slowly** → it follows you, holding your "hand" | <img src="media/follow.gif" width="300" alt="lead the way, captain!"/> |
 | **lift it and swing it round and round** → chakkar aana 😵‍💫 | <img src="media/swing-chakkar.gif" width="300" alt="spiral eyes, stars, 'whoa... the room is going round and round...', plops down"/> |
 | **throw it** → it tumbles, gets dizzy, then gets *hurt* | <img src="media/throw.gif" width="300" alt="spins in the air, dizzy landing, 'w-why would you throw me...? *sniff*'"/> |
@@ -168,7 +177,9 @@ Each character behaves like its actual species, with the personality on top. Rea
   <img src="media/walk.gif" width="560" alt="slow panda waddle"/>
 </p>
 
-Snoring is a real 3-second breath cycle: mouth opens on the inhale, the nose bubble inflates on the exhale, a "Zzz" floats up every breath, and an occasional "*snore~*". The nose bubble is strictly a sleeping thing. Crying pandas do not get a bubble. This was a bug report.
+Snoring is a real 3-second breath cycle: mouth opens on the inhale, the nose bubble inflates on the exhale, a "Zzz" floats up every breath, and an occasional "*snore~*". The nose bubble is strictly a sleeping thing. Crying pandas do not get a bubble.
+
+<p align="center"><img src="media/ballet.gif" width="300" alt="a ballet spin on the spot"/></p>
 
 | behaviour | what you see |
 |---|---|
@@ -179,7 +190,7 @@ Snoring is a real 3-second breath cycle: mouth opens on the inhale, the nose bub
 | **idle** | sits, blinks, watches your pointer, mutters something that fits its mood |
 | **mischief** | sly grin, plotting: "i have a plan. it's bad. i love it." |
 | **royal** | the 15% gentleman: straight back, monocle energy: "Good day to you." "Hydration is a gentleman's duty." |
-| **ballet** | a happy spin on the spot, arms up |
+| **ballet** | a happy spin on the spot, arms up (below) |
 | **twirl** | dances round and round in a little circle, both paws up (casual mode) |
 | **sulk / hmph** | arms crossed, turned away: "i'm ignoring you. loudly." |
 
@@ -190,6 +201,8 @@ Snoring is a real 3-second breath cycle: mouth opens on the inhale, the nose bub
 The moment you start working in **any** terminal, or **any** Claude Code session is working for you, PiaPia drops what it's doing (even a meal, even a sulk), puts on its specs and opens its tiny laptop. It switches fast on purpose, so you can see it's following you: it checks four times a second, scurries when it needs to move, and leaves the laptop about a second after you leave the terminal.
 
 ### the work loop
+
+<p align="center"><img src="media/work.gif" width="380" alt="typing, thinking, nodding along, watching your pointer"/></p>
 
 | phase | how long | what you see |
 |---|---|---|
@@ -379,6 +392,8 @@ And when you resize the window it's sitting on:
 
 ### hopping and climbing (casual mode)
 
+<p align="center"><img src="media/hop.gif" width="520" alt="walks along a window and hops up onto the next one"/></p>
+
 - It stands on your real windows and on the taskbar or dock. When an auto-hiding taskbar slides up, it stands on top of it.
 - Walking along a window and it reaches the edge: if there's another window within reach (up to 260 px higher, across a gap, lower down, or overlapping), it **hops** across. *"hup!" "up we go~"*
 - Mid-walk, if a higher window is just ahead, it climbs up onto it.
@@ -388,6 +403,11 @@ And when you resize the window it's sitting on:
 ---
 
 ## 11. Little rituals: kisses, battery, tea, bedtime
+
+<p align="center">
+  <img src="media/kiss.gif" width="300" alt="a head pat, then a kiss"/>
+  <img src="media/battery.gif" width="300" alt="low battery panic, then a happy charging dance"/>
+</p>
 
 | ritual | when | what |
 |---|---|---|
@@ -478,41 +498,3 @@ The lines always match the moment: a lonely panda doesn't chirp happily, a grump
 - Anything that looks like a password, token or key is replaced with `[hidden]` before it's even written.
 - Outside the terminal hooks, it only knows *that* you typed (idle time), never *what*.
 - It never moves, resizes, focuses or closes your windows, and never moves your cursor.
-
----
-
-## 16. Roadmap
-
-- [x] the panda: rig, 29 faces, behaviours, physics, mood roller coaster, feelings, terminal reactions (browser preview)
-- [x] the desktop app in **Godot 4**, part 1: transparent click-through overlay, same art as the prototype, physics, booping, patting, lifting, throwing, chakkar, everyday panda life
-- [x] desktop app part 2: mood roller coaster, feelings, belly dance, follow mode, real windows (GNOME bridge, Windows helper), terminal mode (bash / zsh / fish / PowerShell + Claude Code hooks)
-- [ ] a tested Windows `.exe`, a Linux AppImage
-- [ ] KDE / Sway / Hyprland window bridges
-- [ ] the AI brain for terminal mode
-- [ ] water reminder: every 45 min, 9am to 11pm, goal 8 glasses. delivered with puppy eyes.
-- [x] part 3: the diaper, sideways walks (droopy when sad, swaying with its eyes closed after a pat), work mode, climbing and hopping between windows, standing on auto-hiding taskbars, battery panic, a hello wave, kisses, work/casual modes, menu shortcut keys
-- [ ] a tiny water bottle
-- [ ] seasons: snowfall that piles up on idle windows and can be swept off with the cursor
-- [ ] seasonal wardrobe for every character: winter shawls, scarves, and whatever summer calls for
-- [ ] more characters, each acting like its real species: a **snowy white owl** and a **grey husky**
-
-## 17. Repo tour
-
-```
-app/                   the desktop app (Godot 4)
-  scripts/main.gd      the overlay: transparent, always on top, clicks pass through everything but the panda
-  scripts/panda.gd     physics + behaviour brain
-  scripts/rig.gd       the body: sprites, faces, blinking, eyelids, eyes that follow you
-  scripts/mood.gd      the mood roller coaster + feelings
-  scripts/terminal.gd  terminal mode reactions
-  scripts/sense.gd     where your windows and cursor are (read-only)
-  art/rig/             body parts as sprites (generated, don't hand-edit)
-  data/                faces + every line it says (generated from the prototype)
-integrations/          GNOME bridge extension, shell + Claude Code hooks, installers
-prototype/index.html   the browser prototype: rig, faces, physics, moods, terminal brain (one file, no build)
-tools/rig/             exports the prototype's art and lines into the app
-tools/media/           records the GIFs in this README, frame by frame, deterministically
-docs/                  FEATURES.md (this), SETUP.md, media/
-```
-
-The prototype is the single source of truth for the art and the lines. Change it there, run the exporter, and the app picks it up.

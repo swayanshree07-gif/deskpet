@@ -1,5 +1,5 @@
 extends Node2D
-## PiaPia: physics + behaviour brain (ported from prototype/index.html).
+## PiaPia: physics + behaviour brain.
 ## Position is its feet, in overlay-window coordinates. It stands on the floor (bottom of the screen)
 ## or on the top edge of a real window, rides windows you drag, slips off edges, falls when a window closes.
 
@@ -13,7 +13,7 @@ var mood: RefCounted
 var size_px := 170.0               # how big PiaPia is on screen (px wide)
 var auto := true
 
-# ---- physics (same names as the prototype's P)
+# ---- physics
 var on := ""                       # "" in the air, "floor", or "win"
 var win_id := -1                   # the window it stands on
 var last_win := Rect2()

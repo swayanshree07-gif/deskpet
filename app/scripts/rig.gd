@@ -1,10 +1,10 @@
 extends Node2D
-## PiaPia's body: a sprite rig that mirrors the prototype's SVG (prototype/index.html) part for part.
-## Sprites come from tools/rig/export_rig.mjs. Everything here works in the prototype's SVG units
+## PiaPia's body: a sprite rig, part by part.
+## Everything here works in the rig's own drawing units
 ## (viewBox 0 0 400 420, feet at y = 400), so poses and numbers port over 1:1.
 
 const RIG_DIR := "res://art/rig/"
-const EXTRA_DIR := "res://art/extras/"   # diaper, side view, work props (tools/rig/export_extras.mjs)
+const EXTRA_DIR := "res://art/extras/"   # diaper, side view, work props
 const INK := Color("#2E2B33")
 const LASH := Color("#17121A")
 
@@ -47,7 +47,7 @@ var side_on := false
 var side_blink := 0.0
 var side_blink_in := 2.0
 
-# the current expression (same fields as the prototype's setFace)
+# the current expression
 var face := {}
 var blink_in := 2.0
 var blink := 0.0
@@ -77,7 +77,7 @@ func _tex(n: String) -> Texture2D:
 	return tex[n]
 
 
-## A sprite placed exactly where the prototype draws that part.
+## A sprite placed exactly where that part belongs.
 func _sprite(parent: Node, n: String) -> Sprite2D:
 	var s := Sprite2D.new()
 	s.name = n
@@ -272,7 +272,7 @@ func apply_side(kind: String, time: float, dt: float) -> void:
 
 # ---------------------------------------------------------------- face
 
-## Same semantics as the prototype's setFace(name, extra).
+## Sets a face by name, with optional overrides.
 func set_face(n: String, extra: Dictionary = {}) -> void:
 	var e: Dictionary = face_data.expressions.get(n, {})
 	face = {"name": n, "eyeL": "open", "eyeR": "open", "lidL": .04, "lidR": .04, "brows": "neutral", "mouth": "w",
@@ -324,7 +324,7 @@ func place_stars(time: float, cx: float = 200, cy: float = 60, rx: float = 110, 
 
 # ---------------------------------------------------------------- pose
 
-## Apply one frame of pose (same parameters as the prototype's pose()).
+## Apply one frame of pose.
 func apply_pose(p: Dictionary, sq: float, on_ground: bool, dt: float) -> void:
 	t += dt
 	var bob: float = p.bob
@@ -491,7 +491,7 @@ class Lid extends Node2D:
 	var cx := 150.0
 	var amount := 0.0
 
-	## Eyelid: fills the top of the eye-white down to a curve, with a dark lash line (prototype lidPath()).
+	## Eyelid: fills the top of the eye-white down to a curve, with a dark lash line.
 	func _draw() -> void:
 		if amount <= .02:
 			return

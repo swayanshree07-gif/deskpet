@@ -1,7 +1,9 @@
-# Sets up PiaPia's helpers on Windows: terminal mode in your PowerShell profile, and Claude Code hooks.
-#   powershell -ExecutionPolicy Bypass -File integrations\install.ps1            (add)
-#   powershell -ExecutionPolicy Bypass -File integrations\install.ps1 -Remove    (undo)
-param([switch]$Remove)
+# Sets up PiaPia's helpers on Windows: terminal mode in your PowerShell profile, Claude Code hooks,
+# and a Start menu shortcut with Ctrl+Alt+H to bring PiaPia back after you quit it.
+#   powershell -ExecutionPolicy Bypass -File integrations\install.ps1                         (add)
+#   powershell -ExecutionPolicy Bypass -File integrations\install.ps1 -Exe C:\path\PiaPia.exe  (add, using the .exe)
+#   powershell -ExecutionPolicy Bypass -File integrations\install.ps1 -Remove                 (undo)
+param([switch]$Remove, [string]$Exe = '')
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $mark = '# piapia terminal mode'
 $line = ". '" + (Join-Path $here 'shell\piapia.ps1') + "'  $mark"
@@ -23,4 +25,20 @@ foreach ($pair in @(@('UserPromptSubmit', 'prompt'), @('Stop', 'done'))) {
 }
 New-Item -ItemType Directory -Force -Path (Split-Path $settings) | Out-Null
 $cfg | ConvertTo-Json -Depth 10 | Set-Content $settings
+
+# Start menu shortcut: Windows runs it on Ctrl+Alt+H from anywhere (PiaPia makes sure only one panda runs)
+$lnk = Join-Path ([Environment]::GetFolderPath('Programs')) 'PiaPia.lnk'
+if ($Remove) { Remove-Item $lnk -ErrorAction SilentlyContinue }
+else {
+    $repo = Split-Path -Parent $here
+    if (-not $Exe) { $Exe = @((Join-Path $repo 'PiaPia.exe'), (Join-Path $repo 'build\windows\PiaPia.exe')) | Where-Object { Test-Path $_ } | Select-Object -First 1 }
+    $sc = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
+    if ($Exe) { $sc.TargetPath = $Exe; $sc.WorkingDirectory = Split-Path $Exe }
+    else {
+        $godot = (Get-Command godot -ErrorAction SilentlyContinue).Source
+        if ($godot) { $sc.TargetPath = $godot; $sc.Arguments = "--path `"$(Join-Path $repo 'app')`""; $sc.WorkingDirectory = Join-Path $repo 'app' }
+    }
+    if ($sc.TargetPath) { $sc.Hotkey = 'CTRL+ALT+H'; $sc.Description = 'PiaPia'; $sc.Save(); 'Start menu shortcut added: Ctrl+Alt+H brings PiaPia back.' }
+    else { 'No PiaPia.exe or godot found: run again with -Exe C:\path\to\PiaPia.exe for the Ctrl+Alt+H shortcut.' }
+}
 if ($Remove) { 'PiaPia helpers removed.' } else { 'Terminal mode + Claude Code hooks added. Open a new PowerShell window.' }
