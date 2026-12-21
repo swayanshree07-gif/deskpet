@@ -103,6 +103,7 @@ const BREAK_AFTER := 180.0         # 3 minutes without typing at the terminal = 
 var brk := ""                      # what it does on your break: "ponder" (think/nod) or "snack" (drink, then eat)
 var brk_t := 0.0
 var snacked := false
+var mode := "casual"               # "work": lives in the bottom-right corner, does everything there · "casual": roams
 var watching := false              # working, and your pointer came close: it stops to look at you               # already had its snack this pause
 var work_react_until := 0.0       # reacting to your terminal while working (face + line, laptop stays)
 var work_react_kind := ""
@@ -133,6 +134,8 @@ var peeked := false
 func setup(w: Node) -> void:
 	world = w
 	mood = Mood.new(self)
+	if not world.testing and FileAccess.file_exists("user://mode"):
+		mode = FileAccess.get_file_as_string("user://mode").strip_edges()
 	if world.args.has("fast"):
 		mood.speed = "demo"
 	body = Node2D.new()
@@ -234,6 +237,8 @@ func _touching(r: Rect2) -> bool:
 
 
 func _try_climb(dir: float, reach: float = 0.0, up_only: bool = false) -> bool:
+	if pinned():
+		return false
 	var h := _hop_target(dir, reach if reach > 0 else W() * 1.6, up_only)
 	if h.is_empty():
 		return false
@@ -500,6 +505,9 @@ func _next_behaviour(prev: String) -> void:
 		kiss_next = false
 		go("kiss")                                              # you're back!
 		return
+	if pinned() and on != "" and not menu_nap and _home_far():
+		_go_home()                                              # work mode: back to its corner first
+		return
 	if brk == "snack" and prev == "tea" and world.at_terminal():
 		go("eat")                                               # your break: drink first, then a snack
 		st_dur = BY_EAT
@@ -636,6 +644,39 @@ func work_spot() -> float:
 	return world.width() - W() * .62
 
 
+## Work mode: it stays in its corner.
+func pinned() -> bool:
+	return mode == "work"
+
+
+func set_mode(m: String) -> void:
+	mode = m
+	if not world.testing:
+		var f := FileAccess.open("user://mode", FileAccess.WRITE)
+		if f: f.store_string(m)
+	if pinned() and state in ["idle", "walk", "mischief", "royal"]:
+		_go_home()
+
+
+## Back to its corner (off a window first if it's on one).
+func _go_home() -> void:
+	if on == "win":
+		var p := platform()
+		walk_target = p.y + 60 if work_spot() > position.x else p.x - 60
+		commuting = true
+		go("walk")
+	elif absf(position.x - work_spot()) > 14:
+		walk_target = work_spot()
+		commuting = true
+		go("walk")
+	else:
+		go("idle")
+
+
+func _home_far() -> bool:
+	return on == "win" or absf(position.x - work_spot()) > 14
+
+
 ## Head to the work corner (hop off a window first), then open the laptop.
 ## You came back (to the terminal after 2+ minutes elsewhere, or to the computer after 5+ idle minutes): a kiss.
 func _check_back(dt: float) -> void:
@@ -673,6 +714,10 @@ func _standby_next() -> void:
 		"": by_left = BY_DRINK; _standby_step("drink")
 		"drink": by_left = BY_EAT; _standby_step("eat")
 		"eat":
+			if pinned():                                        # work mode: no laps, straight to "notice me"
+				by_step = "attention"
+				go("attention")
+				return
 			by_step = "patrol"
 			by_laps = 2
 			_patrol()
@@ -740,7 +785,8 @@ func battery(b: Dictionary) -> void:
 
 ## Dance one of its two dances: round a little circle, or a pirouette on the spot.
 func dance(kind: String = "") -> void:
-	if kind == "": kind = "twirl" if randf() < .5 else "ballet"
+	if kind == "": kind = "twirl" if randf() < .5 and not pinned() else "ballet"
+	if pinned() and kind == "twirl": kind = "ballet"           # work mode: spins on the spot
 	go(kind)
 
 
@@ -766,11 +812,15 @@ func _dance_next(was: String) -> bool:
 	if dance_left <= 0:
 		return false
 	dance_left -= 1
-	go("ballet" if was == "twirl" else "twirl")
+	go("ballet" if was == "twirl" or pinned() else "twirl")
 	return true
 
 
 func start_walk(x: float = NAN) -> void:
+	if pinned() and not leading:
+		if _home_far(): _go_home()
+		else: go("idle")                                       # work mode: no wandering off
+		return
 	var p := platform()
 	var hop := {}
 	if is_nan(x) and randf() < .4:                          # sometimes: off to explore a neighbouring window
@@ -1268,7 +1318,10 @@ func _update_state(dt: float) -> void:
 			elif not commuting and walk_kind() != "sad" and t - last_climb > 3 and _try_climb(dir, W() * .8, true):
 				return
 			elif absf(walk_target - position.x) < 4:
-				if commuting: go_work()
+				if commuting:
+					commuting = false
+					if _wants_work(): go_work()
+					else: _end()                                # home (work mode), but you're not at the terminal
 				elif by_step == "patrol":
 					by_laps -= 1
 					_standby_next()
@@ -1432,7 +1485,7 @@ func _update_state(dt: float) -> void:
 				_end()
 		"attention":
 			var dir := signf(walk_target - position.x)
-			if absf(walk_target - position.x) > 60:
+			if absf(walk_target - position.x) > 60 and not pinned():
 				flip = int(dir) if dir != 0 else flip
 				position.x += dir * 95 * dt
 			if st > st_dur: go("kiss")                          # puppy eyes didn't work? a kiss, then

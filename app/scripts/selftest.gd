@@ -14,7 +14,7 @@ func run(main: Node, name: String, shots: String) -> void:
 	dir = shots
 	DirAccess.make_dir_recursive_absolute(dir)
 	await _wait(.2)
-	var names := ["basic", "hello", "menu", "windows", "climb", "taskbar", "dance", "ballet", "walk", "work", "breaks", "standby", "kisses", "battery", "lead", "terminal", "mood"] if name == "all" else [name]
+	var names := ["basic", "hello", "menu", "modes", "windows", "climb", "taskbar", "dance", "ballet", "walk", "work", "breaks", "standby", "kisses", "battery", "lead", "terminal", "mood"] if name == "all" else [name]
 	for n in names:
 		print("== ", n)
 		await call("_t_" + n)
@@ -59,7 +59,7 @@ func reset(x: float) -> void:
 	m.bar_raise = 0
 	m.terminal.claude_busy_since = -1
 	m.fake_work = null
-	p.kiss_next = false; p.term_away = 0; p.was_idle = false
+	p.mode = "casual"; p.kiss_next = false; p.term_away = 0; p.was_idle = false
 	p.brk = ""; p.snacked = false; p.by_step = ""; p.by_left = 0; p.commuting = false; p.dance_left = 0
 	p.menu_nap = false; p.work_react_until = 0; p.work_nap = false
 	m.fake_battery = null
@@ -414,6 +414,49 @@ func _t_standby() -> void:
 	await _until_state(["walk", "work"], 6)
 	expect(p.state in ["walk", "work"] and p.by_step == "", "you come back to the terminal: off to work")
 	m.fake_work = null
+
+
+func _t_modes() -> void:
+	reset(250)
+	m._on_menu(4)
+	expect(p.mode == "work" and m.menu.is_item_checked(m.menu.get_item_index(4)), "Work mode picked in the menu")
+	var t0: float = m.clock
+	while m.clock - t0 < 12 and absf(p.position.x - p.work_spot()) > 14:
+		await _frames(1)
+	expect(absf(p.position.x - p.work_spot()) <= 14, "walks to its corner")
+	Engine.time_scale = 4.0
+	var lo: float = p.position.x
+	var hi: float = p.position.x
+	t0 = m.clock
+	while m.clock - t0 < 60:
+		if p.on == "floor" and not p.state in ["fall", "land", "held"]:
+			lo = minf(lo, p.position.x); hi = maxf(hi, p.position.x)
+		await _frames(1)
+	Engine.time_scale = 1.0
+	expect(hi - lo < 40, "a minute of panda life, all in the corner (moved %d px)" % [hi - lo])
+	p.dance_routine()
+	var kinds := {}
+	for i in 60:
+		await _wait(.1)
+		if p.state in ["twirl", "ballet"]: kinds[p.state] = true
+	expect(not kinds.has("twirl") and kinds.has("ballet"), "dances spin on the spot")
+	await shot("modes_01_work_corner")
+	p.position.x = 300
+	p.go("idle")
+	t0 = m.clock
+	while m.clock - t0 < 15 and absf(p.position.x - p.work_spot()) > 14:
+		await _frames(1)
+	expect(absf(p.position.x - p.work_spot()) <= 14, "put it somewhere else: it walks back to its corner")
+	m._on_menu(5)
+	expect(p.mode == "casual" and m.menu.is_item_checked(m.menu.get_item_index(5)), "Casual mode: roams again")
+	Engine.time_scale = 4.0
+	t0 = m.clock
+	lo = p.position.x; hi = p.position.x
+	while m.clock - t0 < 90 and hi - lo < 100:
+		lo = minf(lo, p.position.x); hi = maxf(hi, p.position.x)
+		await _frames(1)
+	Engine.time_scale = 1.0
+	expect(hi - lo >= 100, "and it wanders off (moved %d px)" % [hi - lo])
 
 
 func _t_climb() -> void:

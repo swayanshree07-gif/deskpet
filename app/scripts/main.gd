@@ -96,12 +96,21 @@ func _build_menu() -> void:
 	menu.add_item("Nap time", 1)
 	menu.add_item("Dance!", 2)
 	menu.add_separator()
+	menu.add_radio_check_item("Work mode (stays in its corner)", 4)
+	menu.add_radio_check_item("Casual mode (roams around)", 5)
+	_sync_mode_items()
+	menu.add_separator()
 	menu.add_check_item("Fast mood preview", 3)
 	menu.set_item_checked(menu.get_item_index(3), panda.mood.speed == "demo")
 	menu.add_separator()
 	menu.add_item("Quit PiaPia", 9)
 	menu.id_pressed.connect(_on_menu)
 	add_child(menu)
+
+
+func _sync_mode_items() -> void:
+	menu.set_item_checked(menu.get_item_index(4), panda.mode == "work")
+	menu.set_item_checked(menu.get_item_index(5), panda.mode != "work")
 
 
 func _on_menu(id: int) -> void:
@@ -117,6 +126,9 @@ func _on_menu(id: int) -> void:
 		3:
 			panda.mood.speed = "real" if panda.mood.speed == "demo" else "demo"
 			menu.set_item_checked(menu.get_item_index(3), panda.mood.speed == "demo")
+		4, 5:
+			panda.set_mode("work" if id == 4 else "casual")
+			_sync_mode_items()
 		9:
 			get_tree().quit()
 

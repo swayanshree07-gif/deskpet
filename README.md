@@ -179,6 +179,8 @@ A small sample of its repertoire:
 
 If your terminal is open but you've been off doing something else for a few minutes, it keeps itself busy: 5 minutes sipping from its cup, 5 minutes of bamboo, two laps all the way across the screen, and then it comes to find you with puppy eyes and a blown kiss.
 
+**Two modes** (right-click it): *work mode* keeps PiaPia in the bottom-right corner, doing all its stuff there; *casual mode* lets it roam, climb and hop around. It remembers which one you picked.
+
 **The plan for the real app:** while you're in a terminal, an AI writes PiaPia's lines and moods on the spot, based on what it actually sees (commands, errors, prompts). Everywhere else on the desktop it sticks to its own hand-written lines. An instant hand-written reaction plays first, the AI line follows, and if the AI is slow or offline, the hand-written lines carry on alone. It's strictly opt-in: secret-looking commands (tokens, passwords, `export SECRET=...`, `.env`) are never sent, everything sent is logged locally, and there's a pause hotkey.
 
 ### speech etiquette
