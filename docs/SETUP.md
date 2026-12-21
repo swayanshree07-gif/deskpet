@@ -55,7 +55,7 @@ The short version is in the [README](../README.md); what it does is in [FEATURES
 ## Quitting and bringing it back
 
 - **Quit:** right-click PiaPia → *Quit PiaPia*, or **Ctrl+Alt+Q**.
-- **Bring it back:** **Ctrl+Alt+P**. You can also start it the same way as the first time: `godot --path app` from the `deskpet` folder, *PiaPia* in the Start menu (Windows), or double-click `PiaPia.exe`.
+- **Bring it back:** **Ctrl+Alt+P**, or open *PiaPia* from your app menu (Linux: press Super and type PiaPia; Windows: Start menu). You can also start it the same way as the first time: `godot --path app` from the `deskpet` folder, or double-click `PiaPia.exe`.
 - Only one PiaPia runs at a time, so pressing Ctrl+Alt+P while it's already on screen is safe.
 
 ## Options

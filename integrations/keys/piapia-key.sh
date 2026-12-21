@@ -4,6 +4,8 @@
 #   feed | nap | dance | work | casual | preview | quit   Ctrl+Alt+B N R W C F Q: tell a running PiaPia what to do
 dir="${XDG_RUNTIME_DIR:-/tmp}/piapia"
 [ -n "$XDG_RUNTIME_DIR" ] || dir="/tmp/piapia-$USER"
+mkdir -p "$dir"
+echo "$(date '+%F %T') key: $1" >> "$dir/start.log"                 # every shortcut press, to see which ones arrive
 if [ "$1" = start ]; then
   mkdir -p "$dir"
   log="$dir/start.log"                                             # why the last starts did or didn't happen
@@ -19,5 +21,4 @@ if [ "$1" = start ]; then
   tail -n 50 "$log" > "$log.tmp" 2>/dev/null && mv "$log.tmp" "$log"
   exit 0
 fi
-[ -d "$dir" ] || exit 0                      # PiaPia has never run this session: nothing to tell
 printf '{"k":"key","a":"%s","t":%s}\n' "$1" "$(date +%s)" >> "$dir/events.jsonl"

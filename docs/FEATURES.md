@@ -21,7 +21,7 @@ Everything you can do with PiaPia, and what it does back. Setup is in [SETUP.md]
 | start it (first time, after a reboot, or with **Ctrl+Alt+P**) | drops onto your screen, waves hello, blows you a kiss, then gets to work if a terminal is open |
 | log in to your computer | starts by itself (once the helpers are installed) |
 | right-click it → *Quit PiaPia*, or **Ctrl+Alt+Q** | leaves |
-| press **Ctrl+Alt+P** | comes back. If it's already on screen, nothing happens: there's only ever one PiaPia |
+| press **Ctrl+Alt+P**, or open *PiaPia* from your app menu | comes back. If it's already on screen, nothing happens: there's only ever one PiaPia |
 
 <p align="center"><img src="media/hello.gif" width="320" alt="waves hello"/></p>
 

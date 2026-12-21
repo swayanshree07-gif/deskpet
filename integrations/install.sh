@@ -86,7 +86,7 @@ if [[ "$args" == *" --remove "* ]]; then
   [ -f "$rc" ] && sed -i "/$mark/d" "$rc"
   claude_hooks remove
   keys remove
-  rm -f "$HOME/.config/autostart/piapia.desktop"
+  rm -f "$HOME/.config/autostart/piapia.desktop" "$HOME/.local/share/applications/piapia.desktop"
   echo "PiaPia helpers removed."
   exit 0
 fi
@@ -134,5 +134,8 @@ Exec=sh -c "sleep 4; '$here/keys/piapia-key.sh' start '$godot'"
 X-GNOME-Autostart-enabled=true
 NoDisplay=false
 DESK
-  echo "✓ PiaPia starts by itself every time you log in"
+  mkdir -p "$HOME/.local/share/applications"                         # and in your app menu: Super, type PiaPia
+  sed -e 's/^Exec=sh -c "sleep 4; /Exec=sh -c "/' -e '/X-GNOME-Autostart-enabled/d' \
+    "$HOME/.config/autostart/piapia.desktop" > "$HOME/.local/share/applications/piapia.desktop"
+  echo "✓ PiaPia starts by itself every time you log in, and it's in your app menu (Super, type PiaPia)"
 fi
