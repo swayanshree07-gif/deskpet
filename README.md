@@ -48,27 +48,7 @@ PiaPia is a desktop pet for Linux and Windows: 85% mischievous troublemaker, 15%
 | swing it round and round | chakkar aana 😵‍💫 |
 | double-click, then move slowly | follows your pointer |
 | start typing in a terminal | puts its specs on and works with you |
-| ignore it | rides the mood roller coaster 🎢 regrets. yours. |
-| come back and pat it | forgiven. SO forgiven. |
-
-### the mood roller coaster 🎢
-
-PiaPia doesn't just sit there. It *feels* things. Mostly about you.
-
-You're right there at your computer, clicking around, and you haven't looked at it once. It starts out happy, humming along. Then it waddles over and plops down right under your pointer, staring up at you. Nothing? It stomps, it huffs, it throws a full baby-panda tantrum. Still nothing? Those big eyes go wet, and the tears start. And in the end it cries itself to sleep, sniffling.
-
-When it wakes up, it doesn't sulk. It just sits there, missing you.
-
-Then you come back and pat its head, and its whole world lights up. Forgiven. SO forgiven. It bounces around happy-happy, munches a snack while chattering about everything you missed, then goes all cozy and lovey before it's back to its usual mischief.
-
-It never holds a grudge. It just wants to be noticed. (Working together in a terminal counts.)
-
-Press **Ctrl+Alt+F** to watch the whole ride sped up.
-
-<p align="center">
-  <img src="docs/media/rollercoaster-1.gif" width="300" alt="left alone: from happy all the way to crying itself to sleep"/>
-  <img src="docs/media/rollercoaster-2.gif" width="300" alt="you come back and pat it: forgiven"/>
-</p>
+| ignore it | mood roller coaster 🎢 happy → needy → tantrum → tears → cries itself to sleep. pat it: forgiven, SO forgiven |
 
 *It disappeared*: it's not lost, just hiding. Press Ctrl+Alt+P.
 
