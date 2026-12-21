@@ -3,7 +3,6 @@ __pycache__/
 *.pyc
 *.log
 .DS_Store
-CLAUDE.md
 PLAN.md
 PROGRESS.md
 app/.godot/

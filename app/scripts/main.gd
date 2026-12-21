@@ -226,15 +226,13 @@ func windows() -> Array:
 	return _wins
 
 
-## You're in a terminal (it's the focused window), or Claude Code is working on something you asked.
+## You're in a terminal (it's the focused window), or Swan is working on something you asked.
 ## A terminal window is open somewhere (focused or not).
 func terminal_open() -> bool:
 	if fake_work != null:
 		return fake_work.get("open", fake_work.term)
 	if testing:
 		return false                                       # self-tests only see their pretend terminal
-	if terminal.claude_busy():
-		return true
 	for w in sense.windows():
 		if w.get("term", false):
 			return true
@@ -244,20 +242,16 @@ func terminal_open() -> bool:
 func at_terminal() -> bool:
 	if fake_work != null:
 		return fake_work.term
-	if terminal.claude_busy():
-		return true
 	for w in sense.windows():
 		if w.get("focus", false) and w.get("term", false):
 			return true
 	return false
 
 
-## Seconds since you last did anything: key press or mouse move (from the bridge), a command, Claude working.
+## Seconds since you last did anything: key press or mouse move (from the bridge), or a command.
 func idle_for() -> float:
 	if fake_work != null:
 		return fake_work.idle
-	if terminal.claude_busy():
-		return 0.0
 	var last := maxf(last_pointer_move, terminal.last_event)
 	var idle: float = sense.idle_seconds()
 	if idle >= 0:

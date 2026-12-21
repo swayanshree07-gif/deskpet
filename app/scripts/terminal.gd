@@ -1,9 +1,9 @@
 extends RefCounted
-## Terminal mode: PiaPia reacts to what you run in your terminal and what you ask Claude Code.
-## Events come from the shell hooks / Claude Code hooks in integrations/, through a local file only:
+## Terminal mode: PiaPia reacts to what you run in your terminal and what you ask Swan.
+## Events come from the shell hooks / Swan hooks in integrations/, through a local file only:
 ##   Linux:   $XDG_RUNTIME_DIR/piapia/events.jsonl      Windows: %LOCALAPPDATA%\PiaPia\events.jsonl
 ## Each line: {"k":"start","c":"cargo build"} · {"k":"cmd","c":"cargo build","x":101}
-##            {"k":"claude","e":"prompt|done|toolfail","d":{...hook payload...}}
+##            {"k":"swan","e":"prompt|done|toolfail","d":{...hook payload...}}
 ## Nothing leaves your computer. Events are deleted as soon as they're read; commands are only matched
 ## against the patterns below (the last 3 are kept in memory to notice repeats). Lines are fixed, no AI.
 
@@ -20,9 +20,9 @@ var last := []
 var complaints := 0
 var _poll := 0.0
 var _re := {}
-var last_event := -1e9             # world clock of the last terminal / Claude event
-var busy_sessions := {}            # Claude Code sessions working right now (session id -> since)
-var claude_busy_since := -1.0      # Claude Code is working (prompt sent, no answer yet); -1 = idle
+var last_event := -1e9             # world clock of the last terminal / Swan event
+var busy_sessions := {}            # Swan sessions working right now (session id -> since)
+var swan_busy_since := -1.0      # Swan is working (prompt sent, no answer yet); -1 = idle
 
 
 func _init(panda: Node) -> void:
@@ -75,7 +75,7 @@ func handle(e: Dictionary) -> void:
 	match e.get("k", ""):
 		"start": command_started(str(e.get("c", "")))
 		"cmd": command_done(str(e.get("c", "")), int(e.get("x", 0)))
-		"claude": claude(str(e.get("e", "")), e.get("d", {}) if e.get("d") is Dictionary else {})
+		"swan": swan(str(e.get("e", "")), e.get("d", {}) if e.get("d") is Dictionary else {})
 
 
 func _recent_fails() -> int:
@@ -174,23 +174,23 @@ func outcome(c: String, exit: int) -> void:
 	p.react("face", "fail1", {"face": "sideeye" if randf() < .5 else "smug"})
 
 
-## Claude Code is working on something you asked (an hour at most, in case a Stop hook got lost).
-func claude_busy() -> bool:
+## Swan is working on something you asked (an hour at most, in case a Stop hook got lost).
+func swan_busy() -> bool:
 	for sid in busy_sessions.keys():
 		if p.world.clock - float(busy_sessions[sid]) >= 3600:
 			busy_sessions.erase(sid)                            # a session that never said it was done
-	return not busy_sessions.is_empty() or (claude_busy_since >= 0 and p.world.clock - claude_busy_since < 3600)
+	return not busy_sessions.is_empty() or (swan_busy_since >= 0 and p.world.clock - swan_busy_since < 3600)
 
 
-## Claude Code hooks: prompt sent, answer done, a tool failed.
-func claude(ev: String, d: Dictionary) -> void:
+## Swan hooks: prompt sent, answer done, a tool failed.
+func swan(ev: String, d: Dictionary) -> void:
 	match ev:
 		"prompt":
-			busy_sessions[str(d.get("session_id", "?"))] = p.world.clock   # every Claude session, in any terminal
+			busy_sessions[str(d.get("session_id", "?"))] = p.world.clock   # every Swan session, in any terminal
 			prompt(str(d.get("prompt", "")))
 		"done":
 			busy_sessions.erase(str(d.get("session_id", "?")))
-			claude_busy_since = -1
+			swan_busy_since = -1
 			if p.state != "sleep": p.react("face", "robotDone", {"face": "proud" if p.state == "work" else "giggle"})
 		"toolfail": p.react("laugh", "robotFailed")
 

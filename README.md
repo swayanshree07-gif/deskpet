@@ -56,7 +56,7 @@ Everything you can do with it (both modes, keyboard shortcuts, mouse, windows, t
 
 - Linux (GNOME on X11 or Wayland) or Windows 10/11
 - [Godot 4.8](https://godotengine.org/download) to run from source (the standard build, not .NET), or the ready-made `PiaPia.exe` on Windows
-- optional, for terminal mode: bash, zsh, fish or PowerShell, and Claude Code
+- optional, for terminal mode: bash, zsh, fish or PowerShell, and Swan
 
 ## How to run
 

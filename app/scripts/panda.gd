@@ -70,11 +70,11 @@ var tw_a := 0.0
 var pirouette := 0.0       # ballet spin angle
 
 # working mode (you're in the terminal): typing 3 min -> thinking 1 min -> nodding 1 min -> typing...
-# 3 quiet minutes: a break (think/nod, or drink then eat); 7 quiet minutes with Claude idle too: drink then eat
+# 3 quiet minutes: a break (think/nod, or drink then eat); 7 quiet minutes with Swan idle too: drink then eat
 const WORK_TYPE := 180.0
 const WORK_THINK := 60.0
 const WORK_NOD := 60.0
-const WORK_NAP_AFTER := 420.0      # 7 quiet minutes (and Claude idle): it has its drink
+const WORK_NAP_AFTER := 420.0      # 7 quiet minutes (and Swan idle): it has its drink
 const TEA_EVERY := 1500.0          # a bamboo-tea break every 25 minutes of work
 const STRETCH_AFTER := 3600.0      # an hour without a break -> stretch
 var work_t := 0.0                  # where it is in the typing/thinking/nodding loop
@@ -562,7 +562,7 @@ func _next_behaviour(prev: String) -> void:
 			return
 
 
-## You're working in a terminal (or Claude is working for you), and not gone quiet for 7 minutes.
+## You're working in a terminal (or Swan is working for you), and not gone quiet for 7 minutes.
 func _wants_work() -> bool:
 	return on != "" and not menu_nap and not mood.phase in ["joy", "snack", "cozy"] and world.at_terminal()   # you at the terminal always wins
 
@@ -576,10 +576,9 @@ func _work(dt: float) -> void:
 			return
 	else:
 		away_t = 0
-	var busy: bool = world.terminal.claude_busy()
-	if idle >= WORK_NAP_AFTER and not busy and not snacked:      # 7 quiet minutes and Claude's idle too: drink time
+	if idle >= WORK_NAP_AFTER and not snacked:                  # 7 quiet minutes: drink time (Swan counts like any terminal)
 		brk = "snack"
-	if idle >= BREAK_AFTER and not busy:                        # you're on a break: so is it
+	if idle >= BREAK_AFTER:                                     # you're on a break: so is it
 		if brk == "":
 			brk = "ponder" if randf() < .5 or snacked else "snack"
 			brk_t = 0
@@ -593,24 +592,21 @@ func _work(dt: float) -> void:
 	if idle < 3:
 		snacked = false                                         # you're back: the next long pause earns a snack again
 	work_t += dt
-	if not busy:                                                # Claude's working: hands stay on the keys, no breaks
-		tea_t += dt
-		streak += dt
-		if tea_t >= TEA_EVERY:
-			go("tea")
-			return
-		if streak >= STRETCH_AFTER:
-			go("stretch")
-			return
+	tea_t += dt
+	streak += dt
+	if tea_t >= TEA_EVERY:
+		go("tea")
+		return
+	if streak >= STRETCH_AFTER:
+		go("stretch")
+		return
 	var hour: int = Time.get_datetime_dict_from_system().hour
 	if hour >= 1 and hour < 5 and world.clock - last_nag > 1200:
 		last_nag = world.clock
 		say("sleepNag", 3.4, {"time": "%d:%02d am" % [hour, Time.get_datetime_dict_from_system().minute]})   # your clock, right now
 	var c := fmod(work_t, WORK_TYPE + WORK_THINK + WORK_NOD)
 	var ph := 0 if c < WORK_TYPE else (1 if c < WORK_TYPE + WORK_THINK else 2)
-	if busy:
-		ph = 0                                                  # Claude's working: typing the whole time
-	elif brk == "ponder":
+	if brk == "ponder":
 		ph = 1 if fmod(brk_t, WORK_THINK + WORK_NOD) < WORK_THINK else 2
 	if work_react_until > 0:
 		if t < work_react_until:

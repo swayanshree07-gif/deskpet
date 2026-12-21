@@ -8,7 +8,7 @@ The short version is in the [README](../README.md); what it does is in [FEATURES
   - to sit on your windows: GNOME 45 or newer (a small bridge extension, installed in step 3). Without it PiaPia still works, it just only knows about the floor.
 - **Windows:** 10 or 11 (PowerShell 5.1, which Windows already has)
 - [Godot **4.8**](https://godotengine.org/download), the standard build (not .NET), unless you use the ready-made Windows `PiaPia.exe`
-- **for terminal mode** (optional): bash, zsh, fish or PowerShell, and Claude Code if you want it reacting to your prompts
+- **for terminal mode** (optional): bash, zsh, fish or PowerShell, and Swan (your AI coding assistant) if you want it reacting to your prompts
 
 ## Setup, step by step
 
@@ -28,7 +28,7 @@ The short version is in the [README](../README.md); what it does is in [FEATURES
 3. **Let it see your windows and your terminal, and set up the shortcuts** (once)
    ```bash
    integrations/install.sh                                              # Linux: everything
-   integrations/install.sh --keys                                       # ...or pick: --gnome, --shell, --claude, --keys, --autostart
+   integrations/install.sh --keys                                       # ...or pick: --gnome, --shell, --swan, --keys, --autostart
    powershell -ExecutionPolicy Bypass -File integrations\install.ps1    # Windows
    powershell -ExecutionPolicy Bypass -File integrations\install.ps1 -Exe C:\path\to\PiaPia.exe   # Windows, with the .exe
    ```

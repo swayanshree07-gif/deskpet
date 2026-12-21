@@ -129,18 +129,17 @@ PiaPia stands on your real windows and on your taskbar or dock (including one th
 
 ## 6. While you work in a terminal
 
-Needs the terminal helpers ([SETUP.md](SETUP.md), step 3). Every terminal and every Claude Code session counts.
+Needs the terminal helpers ([SETUP.md](SETUP.md), step 3). Every terminal counts, and Swan works the same as any other terminal.
 
 | do this | PiaPia |
 |---|---|
-| start typing in any terminal, or send Claude Code a prompt | stops what it's doing straight away, puts its specs on and works on its little laptop |
+| use any terminal (with or without Swan) | stops what it's doing straight away, puts its specs on and works on its little laptop |
 | keep working | it loops: types for 3 minutes, thinks for 1, nods along for 1 |
-| let Claude Code work | types the whole time Claude is working |
 | bring your pointer close while it works | stops typing and watches your pointer |
 | run commands | reacts to them at the laptop: typos, failing and passing builds, `rm -rf`, force pushes, lazy commit messages, forgetting `sudo`, opening `vim`, and more |
-| send Claude Code a prompt | reacts to it too: ALL CAPS, very long prompts, rude ones, polite ones |
+| send Swan a prompt | reacts to it too: ALL CAPS, very long prompts, rude ones, polite ones |
 | stop typing for 3 minutes | takes a break too: thinks and nods, or has a drink and some bamboo |
-| stay away for 7 minutes (Claude idle too) | has its drink, then bamboo |
+| stay away for 7 minutes | has its drink, then bamboo |
 | start typing again | goes straight back to the keyboard |
 | leave the terminal | stops working about a second later |
 | work for 25 minutes / an hour nonstop | has a cup of bamboo tea / makes you both stretch |

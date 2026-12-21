@@ -2,7 +2,7 @@
 # Sets up PiaPia's helpers on Linux. Run with no options for all of them, or pick:
 #   --gnome    window + cursor bridge (GNOME Shell extension; active after you log out and back in)
 #   --shell    terminal mode for your shell (bash / zsh / fish)
-#   --claude   PiaPia reacts to your Claude Code prompts
+#   --swan   PiaPia reacts to your Swan prompts
 #   --keys     keyboard shortcuts: Ctrl+Alt+P bring PiaPia back, Ctrl+Alt+B feed, N nap/wake, R dance, W work mode, C casual mode, F preview, Q quit
 #   --autostart  start PiaPia every time you log in (after a reboot too)
 #   --remove   undo all of the above
@@ -23,15 +23,15 @@ rcfile() {
   esac
 }
 
-claude_hooks() {   # $1 = add | remove
-  python3 - "$1" "$here/claude/piapia-claude.sh" <<'PY'
+swan_hooks() {   # $1 = add | remove
+  python3 - "$1" "$here/swan/piapia-swan.sh" <<'PY'
 import json, os, sys
 mode, script = sys.argv[1], sys.argv[2]
 path = os.path.expanduser("~/.claude/settings.json")
 cfg = json.load(open(path)) if os.path.exists(path) else {}
 hooks = cfg.setdefault("hooks", {})
 for event, arg in (("UserPromptSubmit", "prompt"), ("Stop", "done")):
-    groups = [g for g in hooks.get(event, []) if not any("piapia-claude" in h.get("command", "") for h in g.get("hooks", []))]
+    groups = [g for g in hooks.get(event, []) if not any("piapia-swan" in h.get("command", "") for h in g.get("hooks", []))]
     if mode == "add":
         groups.append({"hooks": [{"type": "command", "command": f"'{script}' {arg}"}]})
     if groups: hooks[event] = groups
@@ -84,7 +84,7 @@ if [[ "$args" == *" --remove "* ]]; then
   rm -rf "$ext_dir"
   read -r rc _ <<< "$(rcfile)"
   [ -f "$rc" ] && sed -i "/$mark/d" "$rc"
-  claude_hooks remove
+  swan_hooks remove
   keys remove
   rm -f "$HOME/.config/autostart/piapia.desktop" "$HOME/.local/share/applications/piapia.desktop"
   echo "PiaPia helpers removed."
@@ -113,9 +113,9 @@ if want --shell; then
   fi
   echo "✓ terminal mode added to $rc (open a new terminal)"
 fi
-if want --claude; then
-  claude_hooks add
-  echo "✓ Claude Code hooks added to ~/.claude/settings.json"
+if want --swan; then
+  swan_hooks add
+  echo "✓ Swan hooks added"
 fi
 if want --keys; then
   keys add
