@@ -77,6 +77,13 @@ func windows() -> Array:
 	return snapshot.get("windows", [])
 
 
+## Windows only: make PiaPia's own overlay window let clicks through to the apps underneath (or catch them).
+func set_click_through(on: bool) -> void:
+	if _pipe and _pipe.is_open():
+		_pipe.store_line("pass 1" if on else "pass 0")
+		_pipe.flush()
+
+
 # ---------------------------------------------------------------- Windows helper
 
 func _start_windows() -> void:

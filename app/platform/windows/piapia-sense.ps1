@@ -1,5 +1,6 @@
 # PiaPia sense (Windows): prints where your windows and cursor are, as one JSON line, whenever it changes.
-# Read-only: it never moves, focuses or changes any window. Exits when PiaPia exits.
+# Read-only for your windows: it never moves, focuses or changes them. The only window it changes is PiaPia's own
+# overlay (click-through on/off, told by PiaPia on stdin). Exits when PiaPia exits.
 param([int]$Self = 0)
 
 Add-Type -TypeDefinition @"
@@ -28,7 +29,49 @@ public static class PiaPiaSense {
     struct POINT { public int X, Y; }
     static readonly string[] Terms = { "CASCADIA_HOSTING_WINDOW_CLASS", "ConsoleWindowClass", "mintty", "VirtualConsoleClass", "PseudoConsoleWindow" };
 
+    [DllImport("user32.dll")] static extern int SetWindowLong(IntPtr h, int i, int v);
+    [DllImport("user32.dll")] static extern bool SetLayeredWindowAttributes(IntPtr h, uint key, byte alpha, uint flags);
+    const int WS_EX_TRANSPARENT = 0x20, WS_EX_LAYERED = 0x80000;
+
     public static void Init() { try { SetProcessDpiAwarenessContext(new IntPtr(-4)); } catch { } }
+
+    // Commands from PiaPia on stdin ("pass 1" / "pass 0"), read on a background thread so the main loop never blocks.
+    public static volatile bool Pass = true;      // start click-through: never block the desktop by default
+    public static volatile bool StdinClosed = false;
+    public static void StartReader() {
+        var t = new System.Threading.Thread(() => {
+            try {
+                string line;
+                while ((line = Console.In.ReadLine()) != null) {
+                    if (line == "pass 1") Pass = true;
+                    else if (line == "pass 0") Pass = false;
+                }
+            } catch { }
+            StdinClosed = true;
+        });
+        t.IsBackground = true;
+        t.Start();
+    }
+
+    // PiaPia's own overlay only: WS_EX_LAYERED + WS_EX_TRANSPARENT makes Windows send clicks to whatever is underneath.
+    // Re-applied every tick in case Godot rewrites the window style. Returns how many windows it found.
+    public static int ClickThrough(uint self, bool on) {
+        int found = 0;
+        EnumWindows((h, l) => {
+            uint pid; GetWindowThreadProcessId(h, out pid);
+            if (pid != self || !IsWindowVisible(h)) return true;
+            found++;
+            int ex = GetWindowLong(h, -20);
+            int want = on ? (ex | WS_EX_TRANSPARENT | WS_EX_LAYERED) : (ex & ~WS_EX_TRANSPARENT);
+            if (want != ex) {
+                SetWindowLong(h, -20, want);
+                if ((want & WS_EX_LAYERED) != 0 && (ex & WS_EX_LAYERED) == 0)
+                    SetLayeredWindowAttributes(h, 0, 255, 2);           // LWA_ALPHA, fully opaque: keep drawing as before
+            }
+            return true;
+        }, IntPtr.Zero);
+        return found;
+    }
 
     public static string Snapshot(uint self) {
         var list = new List<string>();
@@ -61,9 +104,11 @@ public static class PiaPiaSense {
 [PiaPiaSense]::Init()
 $last = ""
 $n = 0
+[PiaPiaSense]::StartReader()
 while ($true) {
     $n++
     if ($Self -gt 0 -and $n % 30 -eq 0 -and -not (Get-Process -Id $Self -ErrorAction SilentlyContinue)) { break }
+    if ($Self -gt 0) { [void][PiaPiaSense]::ClickThrough([uint32]$Self, [PiaPiaSense]::Pass) }
     $s = [PiaPiaSense]::Snapshot([uint32]$Self)
     if ($s -ne $last) { [Console]::Out.WriteLine($s); [Console]::Out.Flush(); $last = $s }
     Start-Sleep -Milliseconds 33

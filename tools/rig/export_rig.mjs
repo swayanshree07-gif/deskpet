@@ -22,7 +22,7 @@ const SCALE = 2;
 const OX = 100, OY = 60;                      // where the 400x420 svg sits on the page (css px)
 
 const SIDES = ["L", "R"];
-const MOUTHS = ["w", "smirk", "open", "o", "O", "pout", "flat", "wobble", "squiggle", "whistle", "yawn", "bleh", "kiss", "wail", "chomp"];
+const MOUTHS = ["w", "smirk", "open", "o", "gasp", "pout", "flat", "wobble", "squiggle", "whistle", "yawn", "bleh", "kiss", "wail", "chomp"];
 const FX = ["vein", "excl", "q", "sweat", "tear", "gloom", "steam", "streams", "sparkle"];
 
 // [sprite name, css selectors, optional setup JS run before the shot]
