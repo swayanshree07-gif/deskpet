@@ -128,7 +128,7 @@ PiaPia stands on your real windows and on your taskbar or dock (including one th
 
 ## 7. While you work in a terminal
 
-Needs the terminal helpers ([SETUP.md](SETUP.md), step 3). Every terminal counts, and Swan works the same as any other terminal. PiaPia works on its laptop whenever a terminal is open.
+Needs the terminal helpers ([SETUP.md](SETUP.md), step 3). PiaPia works on its laptop whenever a terminal is open.
 
 <p align="center">
   <img src="media/work.gif" width="330" alt="typing, thinking, nodding, watching the pointer"/>
