@@ -30,25 +30,25 @@ It is not a screensaver. It has a mood. The mood has a timeline. The timeline ha
 
 PiaPia was specified by a human who knew *exactly* what they wanted. Some direct quotes from the order, kept for legal reasons:
 
-> "it should be super cute uk"
+> "it should be super cute uk... like a baby panda in diapers who thinks he runs the whole house"
 
-> "it should look like a mischievous little troublemaker 85 percent n 15 percent like a calm royal looking gentleman... n make it a baby panda"
+> "85 percent mischievous little troublemaker n 15 percent calm royal gentleman... the bow tie stays"
 
-> "debugging 100/100, patience 100/100, chaos 100/100, wisdom 100/100, snark 200/100"
+> "debugging 100, patience 100, chaos 100, wisdom 100... snark 200/100. yes 200. he earned it"
 
-> "whichever animal i pet, it should have their qualities... it should behave like how pandas actually behave"
+> "he should behave like an actual panda... bamboo all day, nap right after eating, waddle slowly, fall over for no reason"
 
-> "if it is ignored for sometime... it becomes annoyed, then sad... and after sometime cries... like this roller coaster of emotions... make it very lovey-dovey"
+> "if i ignore him he gets annoyed, then throws a tantrum, then cries n cries himself to sleep... n when he wakes up he misses me n just waits for a pat"
 
-> "its tantrums should be full of snarks... human snarks... so that it feels like a real human being"
+> "after i pat him he should be sooo happy... sway n walk with his eyes closed like he's enjoying music"
 
-> "i want it to throw tantrums on me... even laugh when something fails or something my fault"
+> "he can tease me, laugh when my build fails or when it's my fault... but never insult okay"
 
-> "there is a difference between falling and jumping"
+> "m very workaholic... so he should be working with me, on his little laptop with specs on"
 
-> "twirling head means chakkar aana"
+> "areee twirling means moving round n round happily... twirling head means chakkar aana"
 
-Every one of these is implemented. The last one took three attempts. The panda remembers.
+Most of these are in. The diapers and the little laptop are on their way. The twirl one took three attempts. The panda remembers.
 
 ### the mood roller coaster 🎢
 
