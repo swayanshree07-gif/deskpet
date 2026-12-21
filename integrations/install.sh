@@ -42,6 +42,9 @@ PY
 
 if [[ "$args" == *" --remove "* ]]; then
   gnome-extensions disable "$uuid" 2>/dev/null || true
+  cur=$(gsettings get org.gnome.shell enabled-extensions 2>/dev/null || true)
+  [[ "$cur" == *"$uuid"* ]] && gsettings set org.gnome.shell enabled-extensions \
+    "$(echo "$cur" | sed -e "s/, '$uuid'//; s/'$uuid', //; s/'$uuid'//")"
   rm -rf "$ext_dir"
   read -r rc _ <<< "$(rcfile)"
   [ -f "$rc" ] && sed -i "/$mark/d" "$rc"
@@ -53,7 +56,15 @@ fi
 if want --gnome; then
   mkdir -p "$ext_dir"
   cp "$here/gnome/$uuid/"* "$ext_dir/"
-  gnome-extensions enable "$uuid" 2>/dev/null || true
+  # A running Shell only sees new extensions after a re-login, so enable it by name for next time.
+  gnome-extensions enable "$uuid" 2>/dev/null || python3 - "$uuid" <<'PY'
+import ast, subprocess, sys
+cur = subprocess.run(["gsettings", "get", "org.gnome.shell", "enabled-extensions"], capture_output=True, text=True).stdout
+cur = cur.replace("@as", "").strip()
+names = ast.literal_eval(cur) if cur else []
+if sys.argv[1] not in names:
+    subprocess.run(["gsettings", "set", "org.gnome.shell", "enabled-extensions", str(names + [sys.argv[1]])], check=True)
+PY
   echo "✓ GNOME bridge installed. Log out and back in once, then check: gnome-extensions info $uuid"
 fi
 if want --shell; then
