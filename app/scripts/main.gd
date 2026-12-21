@@ -103,8 +103,16 @@ func _already_running() -> bool:
 
 
 func _alive(pid: int) -> bool:
+	# Godot's OS.is_process_running() only knows about its own children, so ask the system instead
 	if OS.get_name() == "Linux":
-		return DirAccess.dir_exists_absolute("/proc/%d" % pid)   # Godot can only ask about its own children here
+		return DirAccess.dir_exists_absolute("/proc/%d" % pid)
+	if OS.get_name() == "Windows":
+		# tasklist prints "image","pid",... for a live process; also check it's the same program (pids get reused)
+		var out := []
+		if OS.execute("tasklist", ["/FI", "PID eq %d" % pid, "/FO", "CSV", "/NH"], out) != 0 or out.is_empty():
+			return false
+		var row: String = str(out[0]).to_lower()
+		return row.contains("\"%d\"" % pid) and row.contains("\"" + OS.get_executable_path().get_file().to_lower() + "\"")
 	return OS.is_process_running(pid)
 
 
