@@ -5,12 +5,18 @@
 dir="${XDG_RUNTIME_DIR:-/tmp}/piapia"
 [ -n "$XDG_RUNTIME_DIR" ] || dir="/tmp/piapia-$USER"
 if [ "$1" = start ]; then
+  mkdir -p "$dir"
+  log="$dir/start.log"                                             # why the last starts did or didn't happen
   pid=$(cat "$dir/pid" 2>/dev/null)
-  [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null && exit 0            # it's already here
+  if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null && grep -qa -- "--path" "/proc/$pid/cmdline" 2>/dev/null; then
+    echo "$(date '+%F %T') already running ($pid)" >> "$log"; exit 0
+  fi
   app="$(cd "$(dirname "$0")/../../app" && pwd)"
   godot="${2:-$(command -v godot || command -v godot4)}"
-  [ -x "$godot" ] || exit 1
+  if [ ! -x "$godot" ]; then echo "$(date '+%F %T') godot not found: '$godot'" >> "$log"; exit 1; fi
   cd "$app" && setsid "$godot" --path "$app" >/dev/null 2>&1 &
+  echo "$(date '+%F %T') started $!" >> "$log"
+  tail -n 50 "$log" > "$log.tmp" 2>/dev/null && mv "$log.tmp" "$log"
   exit 0
 fi
 [ -d "$dir" ] || exit 0                      # PiaPia has never run this session: nothing to tell

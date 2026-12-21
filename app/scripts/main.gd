@@ -108,7 +108,16 @@ func _alive(pid: int) -> bool:
 	return OS.is_process_running(pid)
 
 
+func _forget_pid() -> void:
+	if testing or terminal == null:
+		return
+	var f: String = terminal.dir.path_join("pid")
+	if FileAccess.file_exists(f) and int(FileAccess.get_file_as_string(f).strip_edges()) == OS.get_process_id():
+		DirAccess.remove_absolute(f)
+
+
 func _exit_tree() -> void:
+	_forget_pid()
 	if sense:
 		sense.stop()
 
@@ -160,6 +169,7 @@ func _on_menu(id: int) -> void:
 			panda.set_mode("work" if id == 4 else "casual")
 			_sync_mode_items()
 		9:
+			_forget_pid()                                    # gone right away: Ctrl+Alt+P can start a new one immediately
 			get_tree().quit()
 
 

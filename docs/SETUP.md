@@ -80,5 +80,6 @@ powershell -ExecutionPolicy Bypass -File integrations\install.ps1 -Remove     # 
 - *It never sits on your windows (Linux)*: the GNOME bridge isn't running. Check `gnome-extensions info piapia-bridge@piapia.github.io`, and log out and back in after installing it.
 - *After updating PiaPia, it never starts working or hides behind your auto-hiding dock (Linux)*: run `integrations/install.sh --gnome` again, then log out and back in.
 - *It ignores your terminal*: open a new terminal after installing the hook, and make sure PiaPia is running.
+- *Ctrl+Alt+P doesn't bring it back (Linux)*: `cat $XDG_RUNTIME_DIR/piapia/start.log` shows each try and why it did or didn't start.
 - *A Ctrl+Alt shortcut does nothing*: on Linux run `integrations/install.sh --keys` again (they're listed in Settings → Keyboard → Custom Shortcuts); on Windows another app may already use that combination.
 - *It's crying and you don't know why*: you ignored it. Pat its head.
