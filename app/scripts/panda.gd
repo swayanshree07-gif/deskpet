@@ -1074,7 +1074,7 @@ func _click(p: Vector2) -> void:
 		clicks.clear()
 		go("tantrum")
 		return
-	if clicks.size() >= 5 or state == "annoyed":
+	if clicks.size() >= 3 or state == "annoyed":
 		sq = .18
 		if state != "annoyed": go("annoyed")
 		return
