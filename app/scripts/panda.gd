@@ -92,12 +92,13 @@ var last_climb := -1e9
 # terminal open but you're off doing something else: drink 5 min -> eat 5 min -> two laps of the screen -> attention
 const BY_DRINK := 300.0
 const BY_EAT := 300.0
-const BY_REST := 300.0             # normal panda life before the routine starts again
+const BY_REST := 300.0
+const STANDBY_AFTER := 180.0       # away from the terminal this long before its own routine starts             # normal panda life before the routine starts again
 var by_step := ""                  # "", "drink", "eat", "patrol", "attention"
 var by_left := 0.0                 # time left in the drink / eat step (survives being picked up)
 var by_laps := 0
 var by_again := -1e9
-const BREAK_AFTER := 60.0          # a minute without typing at the terminal = you're on a break
+const BREAK_AFTER := 180.0         # 3 minutes without typing at the terminal = you're on a break
 var brk := ""                      # what it does on your break: "ponder" (think/nod) or "snack" (drink, then eat)
 var brk_t := 0.0
 var work_react_until := 0.0       # reacting to your terminal while working (face + line, laptop stays)
@@ -113,7 +114,7 @@ const GRAVITY := 2400.0
 const REACH := -46.0               # arm angle that puts its paws on the laptop keys (left arm; right is mirrored)
 const THROW_CARRY := .72           # share of your hand's speed a throw gives it (it has some weight)
 const AIR_DRAG := .7               # sideways slow-down per second while thrown / dropped
-const CLIMB_MAX := 150.0           # the highest window top it can jump up onto (px above where it stands)
+const CLIMB_MAX := 260.0           # the highest window top it can jump up onto (px above where it stands)
 const HOP_DROP := 420.0            # how far down another window can be for a hop across
 var circ_a := INF
 var circ_t := 0.0
@@ -198,22 +199,26 @@ func _standable(w: Dictionary, x: float) -> bool:
 
 
 ## Walking along and another window is within a hop: up onto it, across a gap, or down to a lower one.
-func _hop_target(dir: float, reach: float) -> Dictionary:
+func _hop_target(dir: float, reach: float, up_only: bool = false) -> Dictionary:
+	var best := {}
 	for w in world.windows_top_first():
 		if w.id == win_id:
 			continue
 		var r: Rect2 = w.rect
 		var rise: float = position.y - r.position.y
-		if rise > CLIMB_MAX or rise < -HOP_DROP or (absf(rise) < 20 and on == "win" and _touching(r)):
+		if rise > CLIMB_MAX or rise < -HOP_DROP or (up_only and rise < 20) or (absf(rise) < 20 and on == "win" and _touching(r)):
 			continue
-		var edge: float = r.position.x if dir > 0 else r.end.x
-		var gap: float = (edge - position.x) * dir
-		if gap < W() * .15 or gap > reach:
+		# the first bit of its top surface ahead of the panda (windows often overlap, so it may start right here)
+		var start: float = maxf(r.position.x, position.x + W() * .25) if dir > 0 else minf(r.end.x, position.x - W() * .25)
+		var room: float = (r.end.x - start) if dir > 0 else (start - r.position.x)
+		if (start - position.x) * dir > reach or room < W() * .5:
 			continue
-		var land_x: float = edge + dir * minf(W() * .6, r.size.x * .5)
-		if _standable(w, land_x):
-			return {"w": w, "x": land_x, "rise": rise}
-	return {}
+		var land_x: float = start + dir * minf(W() * .35, room * .5)
+		if not _standable(w, land_x):
+			continue
+		if best.is_empty() or absf(land_x - position.x) < absf(float(best.x) - position.x):
+			best = {"w": w, "x": land_x, "rise": rise}
+	return best
 
 
 ## Same-height windows right next to each other: it just walks across.
@@ -222,14 +227,14 @@ func _touching(r: Rect2) -> bool:
 	return absf(r.position.x - p.y) < 12 or absf(r.end.x - p.x) < 12
 
 
-func _try_climb(dir: float) -> bool:
-	var h := _hop_target(dir, W() * 1.6)
+func _try_climb(dir: float, reach: float = 0.0, up_only: bool = false) -> bool:
+	var h := _hop_target(dir, reach if reach > 0 else W() * 1.6, up_only)
 	if h.is_empty():
 		return false
 	var rise: float = h.rise
 	var up := maxf(rise, 0.0) + 40 + absf(float(h.x) - position.x) * .2   # a rounder arc for longer leaps
-	up = minf(up, position.y - H() - 24)                    # but its head stays under the top of the screen
-	if up < maxf(rise, 0.0) + 20:
+	up = minf(up, position.y - H() - 6)                     # but its head stays under the top of the screen
+	if up < maxf(rise, 0.0) + 12:
 		return false
 	var vy := sqrt(2 * GRAVITY * up)
 	var air := vy / GRAVITY + sqrt(2 * (up - rise) / GRAVITY)
@@ -649,6 +654,8 @@ func _check_back(dt: float) -> void:
 func _wants_standby() -> bool:
 	if on == "" or menu_nap or not world.terminal_open() or world.at_terminal():
 		return false
+	if by_step == "" and term_away < STANDBY_AFTER:
+		return false                                            # you only just stepped away
 	return by_step != "" or (mood.phase == "" and mood.stage == 0 and world.clock > by_again)   # once started, it sees it through
 
 
@@ -1252,8 +1259,9 @@ func _update_state(dt: float) -> void:
 			if randf() < dt * .9: puff("text", position + Vector2(-dir * W() * .5, -4), 1.1, "pia", 13, Color("#B79FC9"))
 			var p := platform()
 			if on == "win" and (position.x < p.x + 8 or position.x > p.y - 8):
-				go("edge")
-			elif not commuting and by_step != "patrol" and walk_kind() != "sad" and t - last_climb > 3 and _try_climb(dir):
+				if walk_kind() == "sad" or t - last_climb < 1.5 or not _try_climb(dir):
+					go("edge")                                  # nowhere to hop to: teeter, then drop
+			elif not commuting and walk_kind() != "sad" and t - last_climb > 3 and _try_climb(dir, W() * .8, true):
 				return
 			elif absf(walk_target - position.x) < 4:
 				if commuting: go_work()

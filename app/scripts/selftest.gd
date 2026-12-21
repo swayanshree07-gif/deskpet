@@ -313,9 +313,13 @@ func _t_breaks() -> void:
 	p.tea_t = 0
 	m.fake_work.idle = 0.0
 	p.brk = ""
+	p.work_t = 0
 	await _wait(.5)
-	p.brk = "ponder"; p.brk_t = 0
 	m.fake_work.idle = 90.0
+	await _wait(1)
+	expect(p.brk == "" and p.work_phase == 0, "a minute and a half without typing: still at it")
+	p.brk = "ponder"; p.brk_t = 0
+	m.fake_work.idle = 200.0
 	await _wait(.6)
 	expect(p.state == "work" and p.work_phase == 1, "your break, pondering kind: thinks")
 	p.brk_t = p.WORK_THINK + 1
@@ -326,7 +330,7 @@ func _t_breaks() -> void:
 	await _wait(.6)
 	expect(p.brk == "" and p.work_phase == 0, "you type again: back to typing")
 	p.brk = "snack"
-	m.fake_work.idle = 90.0
+	m.fake_work.idle = 200.0
 	await _until_state(["tea"], 3)
 	expect(p.state == "tea" and absf(p.st_dur - p.BY_DRINK) < 1, "your break, snack kind: drinks first")
 	p.st = p.st_dur - .1
@@ -376,6 +380,9 @@ func _t_standby() -> void:
 	m.fake_work = {"term": false, "open": true, "idle": 0.0}
 	p.by_again = -1e9
 	p.go("idle")
+	await _wait(2)
+	expect(p.state != "tea", "you just stepped away: no drinking yet")
+	p.term_away = p.STANDBY_AFTER + 1
 	await _until_state(["tea"], 7)
 	expect(p.state == "tea" and p.by_step == "drink" and absf(p.st_dur - p.BY_DRINK) < 1, "terminal open, you're elsewhere: sips from its cup for 5 min")
 	await shot("standby_01_drink")
@@ -433,12 +440,13 @@ func _t_climb() -> void:
 		jumped = jumped or p.on == ""
 	expect(not jumped, "a window too high: doesn't try")
 	m.fake_windows = null
-	for case in [["higher", -60.0], ["same height", 0.0], ["lower", 160.0]]:
+	for case in [["higher", -60.0, 90.0], ["same height", 0.0, 90.0], ["lower", 160.0, 90.0],
+			["200 px higher, overlapping", -200.0, -120.0], ["lower, overlapping", 140.0, -100.0]]:
 		reset(200)
 		var ax: float = m.area.position.x + 120
 		var ay: float = m.area.position.y + 460
 		var a := {"id": 21, "x": ax, "y": ay, "w": 330, "h": 300, "focus": false, "term": true}
-		var b := {"id": 22, "x": ax + 330 + 90, "y": ay + float(case[1]), "w": 330, "h": 260, "focus": true, "term": true}
+		var b := {"id": 22, "x": ax + 330 + float(case[2]), "y": ay + float(case[1]), "w": 330, "h": 260, "focus": true, "term": true}
 		m.fake_windows = [a, b]
 		p.position = Vector2(ax - m.area.position.x + 150, ay - m.area.position.y)
 		p.on = "win"; p.win_id = 21; p.vel = Vector2.ZERO; p.jumping = false
@@ -452,7 +460,7 @@ func _t_climb() -> void:
 			if p.on == "win" and p.win_id == 22:
 				got = true
 				break
-		expect(got, "terminal to terminal (%s, 90 px gap): hops across" % case[0])
+		expect(got, "terminal to terminal (%s, gap %d px): hops onto it" % [case[0], case[2]])
 		if not got: note("hopfail_" + case[0])
 		if case[0] == "higher": await shot("climb_02_hop_across")
 	m.fake_windows = null
