@@ -60,7 +60,7 @@ func reset(x: float) -> void:
 	m.terminal.claude_busy_since = -1
 	m.fake_work = null
 	p.kiss_next = false; p.term_away = 0; p.was_idle = false
-	p.brk = ""; p.by_step = ""; p.by_left = 0; p.commuting = false; p.dance_left = 0
+	p.brk = ""; p.snacked = false; p.by_step = ""; p.by_left = 0; p.commuting = false; p.dance_left = 0
 	p.menu_nap = false; p.work_react_until = 0; p.work_nap = false
 	m.fake_battery = null
 	p.mood.feeling = "happy"
@@ -365,11 +365,10 @@ func _t_kisses() -> void:
 	m.fake_work = {"term": true, "idle": 0.0}
 	await _until_state(["work"], 15)
 	m.fake_work.idle = 430.0
-	await _until_state(["sleep"], 3)
+	await _wait(1.5)
 	m.fake_work.idle = 0.0
-	await _until_state(["yawn"], 3)
 	await _until_state(["kiss"], 5)
-	expect(p.state == "kiss", "asleep at the laptop, you come back: yawn, then a kiss")
+	expect(p.state == "kiss", "you've been away 7 minutes, you come back: a kiss")
 	await _until_state(["work"], 5)
 	expect(p.state == "work", "then back to work")
 	m.fake_work = null
@@ -570,17 +569,29 @@ func _t_work() -> void:
 	expect(p.state == "stretch", "an hour nonstop: stretch")
 	await shot("work_05_stretch")
 	await _until_state(["work"], 10)
+	p.brk = "ponder"; p.brk_t = 0
 	m.fake_work.idle = 430.0
-	await _until_state(["sleep"], 3)
-	expect(p.state == "sleep" and p.work_nap and p.rig.props.laptop.visible, "7 quiet minutes: asleep at the laptop")
-	await shot("work_06_nap")
-	await _wait(3)
-	expect(p.state == "sleep", "stays asleep while you're away")
+	await _until_state(["tea", "sleep"], 3)
+	expect(p.state == "tea" and absf(p.st_dur - p.BY_DRINK) < 1, "7 quiet minutes, Claude idle: no nap, it has its drink")
+	await shot("work_06_drink")
+	p.st = p.st_dur - .1
+	await _until_state(["eat"], 3)
+	p.st = p.st_dur - .1
+	await _until_state(["work", "walk"], 4)
+	await _wait(.6)
+	expect(p.state == "work" and p.brk == "ponder", "snack done and you're still away: thinks and nods at the laptop")
 	m.fake_work.idle = 0.0
-	await _until_state(["yawn"], 3)
-	var yawned: bool = p.state == "yawn"
+	await _until_state(["kiss"], 3)
+	var kissed_back: bool = p.state == "kiss"
 	await _until_state(["work"], 6)
-	expect(yawned and p.state == "work", "you're back: yawns and gets back to work")
+	await _wait(.4)
+	expect(kissed_back and p.state == "work" and p.brk == "", "you're back: a kiss, then typing again")
+	m.fake_work.idle = 430.0
+	m.terminal.claude_busy_since = m.clock
+	await _wait(1.5)
+	expect(p.state == "work" and p.work_phase == 0, "7 quiet minutes but Claude's working: keeps typing")
+	m.terminal.claude_busy_since = -1
+	m.fake_work.idle = 0.0
 	m.fake_work.term = false
 	await _wait(9.5)
 	expect(p.state != "work", "you leave the terminal: back to panda things")

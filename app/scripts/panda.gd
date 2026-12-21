@@ -70,10 +70,11 @@ var tw_a := 0.0
 var pirouette := 0.0       # ballet spin angle
 
 # working mode (you're in the terminal): typing 3 min -> thinking 1 min -> nodding 1 min -> typing...
+# 3 quiet minutes: a break (think/nod, or drink then eat); 7 quiet minutes with Claude idle too: drink then eat
 const WORK_TYPE := 180.0
 const WORK_THINK := 60.0
 const WORK_NOD := 60.0
-const WORK_NAP_AFTER := 420.0      # no activity for 7 minutes -> falls asleep at the laptop
+const WORK_NAP_AFTER := 420.0      # 7 quiet minutes (and Claude idle): it has its drink
 const TEA_EVERY := 1500.0          # a bamboo-tea break every 25 minutes of work
 const STRETCH_AFTER := 3600.0      # an hour without a break -> stretch
 var work_t := 0.0                  # where it is in the typing/thinking/nodding loop
@@ -101,6 +102,7 @@ var by_again := -1e9
 const BREAK_AFTER := 180.0         # 3 minutes without typing at the terminal = you're on a break
 var brk := ""                      # what it does on your break: "ponder" (think/nod) or "snack" (drink, then eat)
 var brk_t := 0.0
+var snacked := false               # already had its snack this pause
 var work_react_until := 0.0       # reacting to your terminal while working (face + line, laptop stays)
 var work_react_kind := ""
 var work_quiet := false
@@ -499,9 +501,11 @@ func _next_behaviour(prev: String) -> void:
 		st_dur = BY_EAT
 		return
 	if brk == "snack" and prev == "eat":
-		brk = ""
+		brk = "ponder"                                          # snack done; if you're still away, it thinks and nods
+		brk_t = 0
+		snacked = true
 		if world.at_terminal():
-			go("work")                                          # back at the laptop (asleep if you're still away)
+			go("work")
 			return
 	if _wants_work():
 		by_step = ""
@@ -537,7 +541,7 @@ func _next_behaviour(prev: String) -> void:
 
 ## You're working in a terminal (or Claude is working for you), and not gone quiet for 7 minutes.
 func _wants_work() -> bool:
-	return on != "" and mood.phase == "" and mood.stage == 0 and world.at_terminal() and world.idle_for() < WORK_NAP_AFTER
+	return on != "" and mood.phase == "" and mood.stage == 0 and world.at_terminal()
 
 
 func _work(dt: float) -> void:
@@ -549,18 +553,12 @@ func _work(dt: float) -> void:
 			return
 	else:
 		away_t = 0
-	if idle >= WORK_NAP_AFTER:                                  # 7 quiet minutes: asleep at the laptop
-		streak = 0
-		go("sleep")
-		st_dur = 9e9
-		work_nap = true
-		rig.show_props(["laptop"])
-		say("workNap", 2.6)
-		return
 	var busy: bool = world.terminal.claude_busy()
+	if idle >= WORK_NAP_AFTER and not busy and not snacked:      # 7 quiet minutes and Claude's idle too: drink time
+		brk = "snack"
 	if idle >= BREAK_AFTER and not busy:                        # you're on a break: so is it
 		if brk == "":
-			brk = "ponder" if randf() < .5 else "snack"
+			brk = "ponder" if randf() < .5 or snacked else "snack"
 			brk_t = 0
 		if brk == "snack":
 			go("tea")
@@ -569,6 +567,8 @@ func _work(dt: float) -> void:
 		brk_t += dt
 	else:
 		brk = ""
+	if idle < 3:
+		snacked = false                                         # you're back: the next long pause earns a snack again
 	work_t += dt
 	if not busy:                                                # Claude's working: hands stay on the keys, no breaks
 		tea_t += dt
