@@ -50,23 +50,7 @@ PiaPia is a desktop pet for Linux and Windows: 85% mischievous troublemaker, 15%
 | start typing in a terminal | puts its specs on and works with you |
 | ignore it | regrets. yours. |
 
-### shortcut keys
-
-Work from anywhere, no clicking:
-
-| keys | |
-|---|---|
-| **Ctrl+Alt+F** | feed bamboo |
-| **Ctrl+Alt+N** | nap time / wake up (it sleeps until *you* wake it) |
-| **Ctrl+Alt+B** | dance |
-| **Ctrl+Alt+W** | work mode: stays exactly where you put it |
-| **Ctrl+Alt+C** | casual mode: roams, climbs, hops between windows |
-| **Ctrl+Alt+P** | fast mood preview |
-| **Ctrl+Alt+Q** | quit |
-
-All of them are in its right-click menu too.
-
-Everything it does, in detail (both modes, every action, emotion, animation and all 29 faces): **[docs/FEATURES.md](docs/FEATURES.md)**
+Everything it does, in detail (both modes, keyboard shortcuts, every action, emotion, animation and all 29 faces): **[docs/FEATURES.md](docs/FEATURES.md)**
 
 ## System requirements
 
@@ -94,6 +78,6 @@ Everything it does, in detail (both modes, every action, emotion, animation and 
    integrations/install.sh                                              # Linux
    powershell -ExecutionPolicy Bypass -File integrations\install.ps1    # Windows
    ```
-   This also sets up the Ctrl+Alt shortcuts. On Linux, log out and back in once so GNOME loads the small bridge extension. Everything stays on your computer, and anything that looks like a password or token is hidden before it's even written down.
+   This also sets up its keyboard shortcuts. On Linux, log out and back in once so GNOME loads the small bridge extension. Everything stays on your computer, and anything that looks like a password or token is hidden before it's even written down.
 
 Every option, building your own `.exe`, and troubleshooting: **[docs/SETUP.md](docs/SETUP.md)**

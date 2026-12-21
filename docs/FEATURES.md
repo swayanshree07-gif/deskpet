@@ -70,7 +70,7 @@ What a normal day looks like, start to finish:
 
 ## 3. The two modes
 
-Pick one from the menu (right-click it) or with **Ctrl+Alt+W** / **Ctrl+Alt+C**. It remembers your choice.
+Pick one from the menu (right-click it) or with **Ctrl+Alt+W** / **Ctrl+Alt+C**. Every time PiaPia starts (a fresh install, a reboot, opening the laptop) it's in **casual mode**; switch to work mode whenever you want. Your work-mode spot is remembered.
 
 ### Work mode: it stays put
 

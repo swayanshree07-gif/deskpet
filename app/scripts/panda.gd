@@ -137,8 +137,6 @@ var peeked := false
 func setup(w: Node) -> void:
 	world = w
 	mood = Mood.new(self)
-	if not world.testing and FileAccess.file_exists("user://mode"):
-		mode = FileAccess.get_file_as_string("user://mode").strip_edges()
 	if not world.testing and FileAccess.file_exists("user://spot"):
 		spot_x = float(FileAccess.get_file_as_string("user://spot"))
 	if world.args.has("fast"):
@@ -658,10 +656,7 @@ func pinned() -> bool:
 
 
 func set_mode(m: String) -> void:
-	mode = m
-	if not world.testing:
-		var f := FileAccess.open("user://mode", FileAccess.WRITE)
-		if f: f.store_string(m)
+	mode = m                                                   # not saved: every start is casual mode
 	placed = false
 	if pinned() and state in ["idle", "walk", "mischief", "royal"]:
 		commuting = false
