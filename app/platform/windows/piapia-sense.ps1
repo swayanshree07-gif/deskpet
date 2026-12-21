@@ -41,13 +41,13 @@ public static class PiaPiaSense {
 
     public static void Init() { try { SetProcessDpiAwarenessContext(new IntPtr(-4)); } catch { } }
 
-    // Keyboard shortcuts, only while PiaPia runs: Ctrl+Alt+B feed, N nap/wake, D dance, W work, C casual, F preview, Q quit.
+    // Keyboard shortcuts, only while PiaPia runs: Ctrl+Alt+B feed, N nap/wake, R dance, W work, C casual, F preview, Q quit.
     // Registered on this thread; a key that another app already owns is simply skipped.
     [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr h, int id, uint mods, uint vk);
     [DllImport("user32.dll")] static extern bool PeekMessage(out MSG m, IntPtr h, uint min, uint max, uint remove);
     struct MSG { public IntPtr hwnd; public uint message; public IntPtr wParam, lParam; public uint time; public POINT pt; }
     static readonly string[] Actions = { "feed", "nap", "dance", "work", "casual", "preview", "quit" };
-    static readonly uint[] Vks = { 0x42, 0x4E, 0x44, 0x57, 0x43, 0x46, 0x51 };   // B N D W C F Q
+    static readonly uint[] Vks = { 0x42, 0x4E, 0x52, 0x57, 0x43, 0x46, 0x51 };   // B N R W C F Q
     public static void RegisterKeys() {
         for (int i = 0; i < Vks.Length; i++) RegisterHotKey(IntPtr.Zero, 0x7000 + i, 0x0002 | 0x0001 | 0x4000, Vks[i]);   // Ctrl+Alt, no repeat
     }

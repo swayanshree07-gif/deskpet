@@ -1,7 +1,7 @@
 #!/bin/sh
 # PiaPia's keyboard shortcuts (GNOME runs this with one word):
 #   start [godot]  Ctrl+Alt+P: bring PiaPia back (starts it if it isn't running)
-#   feed | nap | dance | work | casual | preview | quit   Ctrl+Alt+B N D W C F Q: tell a running PiaPia what to do
+#   feed | nap | dance | work | casual | preview | quit   Ctrl+Alt+B N R W C F Q: tell a running PiaPia what to do
 dir="${XDG_RUNTIME_DIR:-/tmp}/piapia"
 [ -n "$XDG_RUNTIME_DIR" ] || dir="/tmp/piapia-$USER"
 if [ "$1" = start ]; then

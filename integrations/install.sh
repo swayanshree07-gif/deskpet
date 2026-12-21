@@ -3,7 +3,7 @@
 #   --gnome    window + cursor bridge (GNOME Shell extension; active after you log out and back in)
 #   --shell    terminal mode for your shell (bash / zsh / fish)
 #   --claude   PiaPia reacts to your Claude Code prompts
-#   --keys     keyboard shortcuts: Ctrl+Alt+P bring PiaPia back, Ctrl+Alt+B feed, N nap/wake, D dance, W work mode, C casual mode, F preview, Q quit
+#   --keys     keyboard shortcuts: Ctrl+Alt+P bring PiaPia back, Ctrl+Alt+B feed, N nap/wake, R dance, W work mode, C casual mode, F preview, Q quit
 #   --autostart  start PiaPia every time you log in (after a reboot too)
 #   --remove   undo all of the above
 set -euo pipefail
@@ -49,7 +49,7 @@ import ast, os, subprocess, sys
 mode, script, godot = sys.argv[1], sys.argv[2], os.path.realpath(sys.argv[3]) if sys.argv[3] else ""
 base = "org.gnome.settings-daemon.plugins.media-keys"
 root = "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/"
-keys = {"start": "p", "feed": "b", "nap": "n", "dance": "d", "work": "w", "casual": "c", "preview": "f", "quit": "q"}
+keys = {"start": "p", "feed": "b", "nap": "n", "dance": "r", "work": "w", "casual": "c", "preview": "f", "quit": "q"}
 def gs(*a): return subprocess.run(["gsettings", *a], capture_output=True, text=True, check=True).stdout.strip()
 cur = gs("get", base, "custom-keybindings").replace("@as", "").strip()
 paths = [p for p in (ast.literal_eval(cur) if cur else []) if "/piapia-" not in p]
@@ -119,7 +119,7 @@ if want --claude; then
 fi
 if want --keys; then
   keys add
-  echo "✓ keyboard shortcuts: Ctrl+Alt+P bring PiaPia back · Ctrl+Alt+B feed · N nap/wake · D dance · W work mode · C casual mode · F preview · Q quit"
+  echo "✓ keyboard shortcuts: Ctrl+Alt+P bring PiaPia back · Ctrl+Alt+B feed · N nap/wake · R dance · W work mode · C casual mode · F preview · Q quit"
 fi
 if want --autostart; then
   godot="$(command -v godot || command -v godot4 || true)"

@@ -46,7 +46,7 @@ The short version is in the [README](../README.md); what it does is in [FEATURES
 | **Ctrl+Alt+P** | bring PiaPia back after you quit it (does nothing if it's already here) |
 | **Ctrl+Alt+B** | feed bamboo |
 | **Ctrl+Alt+N** | nap time / wake up |
-| **Ctrl+Alt+D** | dance |
+| **Ctrl+Alt+R** | dance |
 | **Ctrl+Alt+W** | work mode |
 | **Ctrl+Alt+C** | casual mode |
 | **Ctrl+Alt+F** | fast mood preview |
@@ -80,6 +80,5 @@ powershell -ExecutionPolicy Bypass -File integrations\install.ps1 -Remove     # 
 - *It never sits on your windows (Linux)*: the GNOME bridge isn't running. Check `gnome-extensions info piapia-bridge@piapia.github.io`, and log out and back in after installing it.
 - *After updating PiaPia, it never starts working or hides behind your auto-hiding dock (Linux)*: run `integrations/install.sh --gnome` again, then log out and back in.
 - *It ignores your terminal*: open a new terminal after installing the hook, and make sure PiaPia is running.
-- *Ctrl+Alt+D shows the desktop instead of dancing (Linux)*: some setups use Ctrl+Alt+D for "show desktop". The installer warns about it; remove that shortcut in Settings → Keyboard → View and Customise Shortcuts → Navigation → Hide all normal windows (Super+D still works).
 - *A Ctrl+Alt shortcut does nothing*: on Linux run `integrations/install.sh --keys` again (they're listed in Settings → Keyboard → Custom Shortcuts); on Windows another app may already use that combination.
 - *It's crying and you don't know why*: you ignored it. Pat its head.

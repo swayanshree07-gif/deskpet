@@ -16,7 +16,7 @@ const Sense := preload("res://scripts/sense.gd")
 const Terminal := preload("res://scripts/terminal.gd")
 
 const CA := KEY_MASK_CTRL | KEY_MASK_ALT
-const KEYS := {0: CA | KEY_B, 1: CA | KEY_N, 2: CA | KEY_D, 3: CA | KEY_F, 4: CA | KEY_W, 5: CA | KEY_C, 9: CA | KEY_Q}
+const KEYS := {0: CA | KEY_B, 1: CA | KEY_N, 2: CA | KEY_R, 3: CA | KEY_F, 4: CA | KEY_W, 5: CA | KEY_C, 9: CA | KEY_Q}
 
 var panda: Node2D
 var speech: Control

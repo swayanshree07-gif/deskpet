@@ -36,7 +36,7 @@ These work from anywhere once the helpers are installed ([SETUP.md](SETUP.md), s
 | **Ctrl+Alt+P** | bring PiaPia back after you quit it |
 | **Ctrl+Alt+B** | feed bamboo: it eats, then stops on its own |
 | **Ctrl+Alt+N** | nap time: it sleeps until you press it again (wake up). Nothing else wakes it |
-| **Ctrl+Alt+D** | dance: a short routine of spins and twirls |
+| **Ctrl+Alt+R** | dance: a short routine of spins and twirls |
 | **Ctrl+Alt+W** | work mode |
 | **Ctrl+Alt+C** | casual mode |
 | **Ctrl+Alt+F** | fast mood preview: its moods change in seconds instead of minutes. Press again to go back |
