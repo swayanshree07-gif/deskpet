@@ -101,12 +101,19 @@ public static class PiaPiaSense {
         return found;
     }
 
+    // A dialog box: the standard dialog class, or any owned window with a title bar (Save As, Settings, message boxes).
+    static bool IsDialog(IntPtr h) {
+        var cls = new StringBuilder(64); GetClassName(h, cls, 64);
+        if (cls.ToString() == "#32770") return true;
+        return (GetWindowLong(h, -16) & 0x00C00000) == 0x00C00000;             // WS_CAPTION
+    }
+
     public static string Snapshot(uint self) {
         var list = new List<string>();
         IntPtr fg = GetForegroundWindow();
         EnumWindows((h, l) => {                                       // top -> bottom
             if (!IsWindowVisible(h) || IsIconic(h) || GetWindowTextLength(h) == 0) return true;
-            if (GetWindow(h, 4) != IntPtr.Zero) return true;               // owned popups
+            if (GetWindow(h, 4) != IntPtr.Zero && !IsDialog(h)) return true;   // owned popups (menus, tooltips), but not dialog boxes
             if ((GetWindowLong(h, -20) & 0x80) != 0) return true;          // tool windows
             int cloaked; DwmGetWindowAttribute(h, 14, out cloaked, 4);
             if (cloaked != 0) return true;                                 // hidden store apps, other desktops
