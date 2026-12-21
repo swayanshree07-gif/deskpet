@@ -141,6 +141,17 @@ It only ever knows *that* you're typing, never *what*, except for the commands a
 
 ## 8. Looking after it
 
+| do this | PiaPia |
+|---|---|
+| leave it alone | rides the mood roller coaster: its mood goes downhill until it cries itself to sleep |
+| come back and pat its head | forgives you, and it's extra happy and cuddly for a while |
+| press **Ctrl+Alt+F** | shows the whole roller coaster sped up (press again to go back) |
+
+<p align="center">
+  <img src="media/rollercoaster-1.gif" width="300" alt="left alone: its mood goes downhill"/>
+  <img src="media/rollercoaster-2.gif" width="300" alt="come back and pat it: forgiven"/>
+</p>
+
 <p align="center">
   <img src="media/eat.gif" width="250" alt="eating"/>
   <img src="media/snore.gif" width="230" alt="napping"/>

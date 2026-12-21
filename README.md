@@ -48,7 +48,17 @@ PiaPia is a desktop pet for Linux and Windows: 85% mischievous troublemaker, 15%
 | swing it round and round | chakkar aana 😵‍💫 |
 | double-click, then move slowly | follows your pointer |
 | start typing in a terminal | puts its specs on and works with you |
-| ignore it | regrets. yours. |
+| ignore it | rides the mood roller coaster 🎢 regrets. yours. |
+| come back and pat it | forgiven. SO forgiven. |
+
+### the mood roller coaster 🎢
+
+Leave PiaPia alone and its mood goes downhill, all the way to crying itself to sleep. Come back, pat its head, and it's the happiest panda alive. Press **Ctrl+Alt+F** to watch the whole ride sped up.
+
+<p align="center">
+  <img src="docs/media/rollercoaster-1.gif" width="300" alt="left alone: from happy all the way to crying itself to sleep"/>
+  <img src="docs/media/rollercoaster-2.gif" width="300" alt="you come back and pat it: forgiven"/>
+</p>
 
 *It disappeared*: it's not lost, just hiding. Press Ctrl+Alt+P.
 
