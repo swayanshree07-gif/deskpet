@@ -71,7 +71,7 @@
   "shocked": {
    "eye": "shock",
    "brows": "high",
-   "mouth": "O",
+   "mouth": "gasp",
    "fx": [
     "excl"
    ]
@@ -263,7 +263,7 @@
   "smirk",
   "open",
   "o",
-  "O",
+  "gasp",
   "pout",
   "flat",
   "wobble",
