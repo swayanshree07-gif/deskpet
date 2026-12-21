@@ -11,7 +11,8 @@ Everything you can do with PiaPia. Setup is in [SETUP.md](SETUP.md).
 6. [With your windows](#6-with-your-windows)
 7. [While you work in a terminal](#7-while-you-work-in-a-terminal)
 8. [Looking after it](#8-looking-after-it)
-9. [Privacy](#9-privacy)
+9. [All its faces](#9-all-its-faces)
+10. [Privacy](#10-privacy)
 
 ---
 
