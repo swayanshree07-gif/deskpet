@@ -165,7 +165,15 @@ It only ever knows *that* you're typing, never *what*, except for the commands a
 
 ---
 
-## 9. Privacy
+## 9. All its faces
+
+<p align="center">
+  <img src="media/faces.png" width="760" alt="all 29 of PiaPia's faces"/>
+</p>
+
+---
+
+## 10. Privacy
 
 - Everything stays on your computer. The helpers write to a local file that only PiaPia reads, and it deletes what it read straight away.
 - Anything that looks like a password, token or key is replaced with `[hidden]` before it's written.
