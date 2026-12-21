@@ -10,7 +10,7 @@
   <img src="docs/media/hello.gif" width="320" alt="hi. i'm PiaPia. i live here now. you can't stop me."/>
 </p>
 
-PiaPia is a desktop pet for Linux and Windows: 85% mischievous troublemaker, 15% royal gentleman, 100% emotionally dependent on you. It sits on your windows and hops between them. It opens a tiny laptop and types along while you code, laughs at your typos and gasps at your force pushes. It drinks its tea when you take a break and blows you a kiss when you come back. Ignore it and it sulks, throws a tantrum, cries itself to sleep, then waits for a head pat. Snark: 200/100. It teases, never insults.
+PiaPia is a desktop pet for Linux and Windows: 85% mischievous troublemaker, 15% royal gentleman, 100% emotionally dependent on you. It sits on your windows and hops between them. It opens a tiny laptop and types along while you code, laughs at your typos and gasps at your force pushes. It takes a break when you take a break and blows you a kiss when you come back. Ignore it and it'll let you know. Snark: 200/100. It teases, never insults.
 
 <p align="center">
   <img src="docs/media/pet.gif" width="260" alt="head pats: hearts and love eyes"/>
@@ -50,7 +50,7 @@ PiaPia is a desktop pet for Linux and Windows: 85% mischievous troublemaker, 15%
 | start typing in a terminal | puts its specs on and works with you |
 | ignore it | regrets. yours. |
 
-Everything it does, in detail (both modes, keyboard shortcuts, every action, emotion, animation and all 29 faces): **[docs/FEATURES.md](docs/FEATURES.md)**
+Everything you can do with it (both modes, keyboard shortcuts, mouse, windows, terminal): **[docs/FEATURES.md](docs/FEATURES.md)**
 
 ## System requirements
 
@@ -62,22 +62,22 @@ Everything it does, in detail (both modes, keyboard shortcuts, every action, emo
 
 1. **Get it**
    ```bash
-   git clone https://github.com/swayanshree07-gif/piapia.git
-   cd piapia
+   git clone https://github.com/swayanshree07-gif/deskpet.git
+   cd deskpet
    ```
-   On Windows you can skip this and grab `PiaPia.exe` from [Releases](https://github.com/swayanshree07-gif/piapia/releases).
+   On Windows you can skip this and grab `PiaPia.exe` from [Releases](https://github.com/swayanshree07-gif/deskpet/releases).
 
 2. **Start it**
    ```bash
    godot --path app
    ```
-   PiaPia drops onto your screen and waves hi. Only the panda catches your mouse; the rest of your desktop works as usual.
+   PiaPia drops onto your screen, waves hello and blows you a kiss. Only the panda catches your mouse; the rest of your desktop works as usual.
 
 3. **Let it see your windows and your terminal** (once)
    ```bash
    integrations/install.sh                                              # Linux
    powershell -ExecutionPolicy Bypass -File integrations\install.ps1    # Windows
    ```
-   This also sets up its keyboard shortcuts. On Linux, log out and back in once so GNOME loads the small bridge extension. Everything stays on your computer, and anything that looks like a password or token is hidden before it's even written down.
+   This also sets up its keyboard shortcuts, and PiaPia starts by itself every time you log in. On Linux, log out and back in once so GNOME loads the small bridge extension. Everything stays on your computer, and anything that looks like a password or token is hidden before it's even written down.
 
-Every option, building your own `.exe`, and troubleshooting: **[docs/SETUP.md](docs/SETUP.md)**
+Shortcuts, options, quitting and bringing it back, and troubleshooting: **[docs/SETUP.md](docs/SETUP.md)**

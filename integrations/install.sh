@@ -4,6 +4,7 @@
 #   --shell    terminal mode for your shell (bash / zsh / fish)
 #   --claude   PiaPia reacts to your Claude Code prompts
 #   --keys     keyboard shortcuts: Ctrl+Alt+P bring PiaPia back, Ctrl+Alt+B feed, N nap/wake, D dance, W work mode, C casual mode, F preview, Q quit
+#   --autostart  start PiaPia every time you log in (after a reboot too)
 #   --remove   undo all of the above
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -85,6 +86,7 @@ if [[ "$args" == *" --remove "* ]]; then
   [ -f "$rc" ] && sed -i "/$mark/d" "$rc"
   claude_hooks remove
   keys remove
+  rm -f "$HOME/.config/autostart/piapia.desktop"
   echo "PiaPia helpers removed."
   exit 0
 fi
@@ -118,4 +120,19 @@ fi
 if want --keys; then
   keys add
   echo "✓ keyboard shortcuts: Ctrl+Alt+P bring PiaPia back · Ctrl+Alt+B feed · N nap/wake · D dance · W work mode · C casual mode · F preview · Q quit"
+fi
+if want --autostart; then
+  godot="$(command -v godot || command -v godot4 || true)"
+  [ -n "$godot" ] && godot="$(readlink -f "$godot")"
+  mkdir -p "$HOME/.config/autostart"
+  cat > "$HOME/.config/autostart/piapia.desktop" <<DESK
+[Desktop Entry]
+Type=Application
+Name=PiaPia
+Comment=A baby panda that lives on your desktop
+Exec=sh -c "sleep 4; '$here/keys/piapia-key.sh' start '$godot'"
+X-GNOME-Autostart-enabled=true
+NoDisplay=false
+DESK
+  echo "✓ PiaPia starts by itself every time you log in"
 fi

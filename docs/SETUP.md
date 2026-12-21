@@ -14,24 +14,25 @@ The short version is in the [README](../README.md); what it does is in [FEATURES
 
 1. **Get it**
    ```bash
-   git clone https://github.com/swayanshree07-gif/piapia.git
-   cd piapia
+   git clone https://github.com/swayanshree07-gif/deskpet.git
+   cd deskpet
    ```
-   On Windows you can grab `PiaPia.exe` from [Releases](https://github.com/swayanshree07-gif/piapia/releases) instead.
+   On Windows you can grab `PiaPia.exe` from [Releases](https://github.com/swayanshree07-gif/deskpet/releases) instead.
 
 2. **Start it**
    ```bash
    godot --path app
    ```
-   (or double-click `PiaPia.exe`). PiaPia drops onto your screen and waves hi. Only the panda catches your mouse; the rest of your desktop works as usual. It always starts in casual mode.
+   (or double-click `PiaPia.exe`). PiaPia drops onto your screen, waves hello and blows you a kiss, then gets to work if a terminal is open. Only the panda catches your mouse; the rest of your desktop works as usual. It always starts in casual mode.
 
 3. **Let it see your windows and your terminal, and set up the shortcuts** (once)
    ```bash
    integrations/install.sh                                              # Linux: everything
-   integrations/install.sh --keys                                       # ...or pick: --gnome, --shell, --claude, --keys
+   integrations/install.sh --keys                                       # ...or pick: --gnome, --shell, --claude, --keys, --autostart
    powershell -ExecutionPolicy Bypass -File integrations\install.ps1    # Windows
    powershell -ExecutionPolicy Bypass -File integrations\install.ps1 -Exe C:\path\to\PiaPia.exe   # Windows, with the .exe
    ```
+   - From now on PiaPia also starts by itself every time you log in, waving hello.
    - **Linux:** log out and back in once so GNOME loads the bridge, and open a new terminal for the shell hook. The keyboard shortcuts work straight away.
    - **Windows:** open a new PowerShell window for the shell hook. Window riding needs no extra setup.
    - Everything stays on your computer: the hooks write to a local file that only PiaPia reads, and anything that looks like a password, token or key is replaced with `[hidden]` before it's written.
@@ -54,7 +55,7 @@ The short version is in the [README](../README.md); what it does is in [FEATURES
 ## Quitting and bringing it back
 
 - **Quit:** right-click PiaPia → *Quit PiaPia*, or **Ctrl+Alt+Q**.
-- **Bring it back:** **Ctrl+Alt+P**. You can also start it the same way as the first time: `godot --path app` from the `piapia` folder, *PiaPia* in the Start menu (Windows), or double-click `PiaPia.exe`.
+- **Bring it back:** **Ctrl+Alt+P**. You can also start it the same way as the first time: `godot --path app` from the `deskpet` folder, *PiaPia* in the Start menu (Windows), or double-click `PiaPia.exe`.
 - Only one PiaPia runs at a time, so pressing Ctrl+Alt+P while it's already on screen is safe.
 
 ## Options
@@ -65,15 +66,6 @@ Add these after `--` when starting it, e.g. `godot --path app -- --fast`:
 |---|---|
 | `--fast` | the mood roller coaster in seconds instead of 3-minute steps |
 | `--windowed` | a small normal window instead of the whole screen |
-| `--debug` | shows what it's doing and feeling under it |
-
-## Build your own app (optional)
-
-Needs Godot's export templates (Godot editor → Editor → Manage Export Templates).
-```bash
-godot --headless --path app --export-release Windows ../build/windows/PiaPia.exe
-godot --headless --path app --export-release Linux ../build/linux/PiaPia.x86_64
-```
 
 ## Removing the helpers
 

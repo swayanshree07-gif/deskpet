@@ -28,7 +28,8 @@ $cfg | ConvertTo-Json -Depth 10 | Set-Content $settings
 
 # Start menu shortcut: Windows runs it on Ctrl+Alt+P from anywhere (PiaPia makes sure only one panda runs)
 $lnk = Join-Path ([Environment]::GetFolderPath('Programs')) 'PiaPia.lnk'
-if ($Remove) { Remove-Item $lnk -ErrorAction SilentlyContinue }
+$startup = Join-Path ([Environment]::GetFolderPath('Startup')) 'PiaPia.lnk'
+if ($Remove) { Remove-Item $lnk, $startup -ErrorAction SilentlyContinue }
 else {
     $repo = Split-Path -Parent $here
     if (-not $Exe) { $Exe = @((Join-Path $repo 'PiaPia.exe'), (Join-Path $repo 'build\windows\PiaPia.exe')) | Where-Object { Test-Path $_ } | Select-Object -First 1 }
@@ -38,7 +39,12 @@ else {
         $godot = (Get-Command godot -ErrorAction SilentlyContinue).Source
         if ($godot) { $sc.TargetPath = $godot; $sc.Arguments = "--path `"$(Join-Path $repo 'app')`""; $sc.WorkingDirectory = Join-Path $repo 'app' }
     }
-    if ($sc.TargetPath) { $sc.Hotkey = 'CTRL+ALT+P'; $sc.Description = 'PiaPia'; $sc.Save(); 'Start menu shortcut added: Ctrl+Alt+P brings PiaPia back.' }
+    if ($sc.TargetPath) {
+        $sc.Hotkey = 'CTRL+ALT+P'; $sc.Description = 'PiaPia'; $sc.Save(); 'Start menu shortcut added: Ctrl+Alt+P brings PiaPia back.'
+        $boot = (New-Object -ComObject WScript.Shell).CreateShortcut($startup)                # starts with Windows
+        $boot.TargetPath = $sc.TargetPath; $boot.Arguments = $sc.Arguments; $boot.WorkingDirectory = $sc.WorkingDirectory; $boot.Save()
+        'PiaPia starts by itself every time you sign in.'
+    }
     else { 'No PiaPia.exe or godot found: run again with -Exe C:\path\to\PiaPia.exe for the Ctrl+Alt+P shortcut.' }
 }
 if ($Remove) { 'PiaPia helpers removed.' } else { 'Terminal mode + Claude Code hooks added. Open a new PowerShell window.' }

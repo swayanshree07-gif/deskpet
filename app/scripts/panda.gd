@@ -89,6 +89,7 @@ var bat_low_said := 101            # the battery level it last worried about
 var bat_plugged := true
 var commuting := false             # walking to its work corner
 var greeted := false               # waved hello since starting
+var greet_in_tests := false        # self-tests normally skip the hello
 var last_climb := -1e9
 # terminal open but you're off doing something else: drink 5 min -> eat 5 min -> two laps of the screen -> attention
 const BY_DRINK := 300.0
@@ -507,6 +508,10 @@ func _end() -> void:
 
 ## Real panda nature: lots of eating, food-coma naps, slow walks.
 func _next_behaviour(prev: String) -> void:
+	if not greeted and on != "" and (not world.testing or greet_in_tests):
+		greeted = true
+		go("hello")                                             # every start: hello first, then a kiss, then work
+		return
 	if kiss_next and on != "" and not menu_nap:
 		kiss_next = false
 		go("kiss")                                              # you're back!
@@ -1126,7 +1131,8 @@ func tick(dt: float) -> void:
 		var calm := ["idle", "walk", "mischief", "royal", "eat", "yawn", "face", "attention", "missing", "sad", "sulk", "cry", "tantrum", "hmph"]
 		var napping := state == "sleep" and not menu_nap
 		var on_break := brk == "snack" and state in ["tea", "eat"]   # its own break: it finishes unless you start typing
-		if not commuting and not on_break and _wants_work() and (state in calm or napping or (by_step != "" and state in ["tea", "eat", "attention"])):
+		var said_hi: bool = greeted or (world.testing and not greet_in_tests)   # self-tests skip the hello
+		if said_hi and not commuting and not on_break and _wants_work() and (state in calm or napping or (by_step != "" and state in ["tea", "eat", "attention"])):
 			by_step = ""
 			go_work()
 		elif brk == "snack" and state in ["tea", "eat"] and world.idle_for() < 3 and world.at_terminal():
@@ -1143,7 +1149,7 @@ func tick(dt: float) -> void:
 		if not world.testing:
 			var f := FileAccess.open("user://spot", FileAccess.WRITE)
 			if f: f.store_string(str(spot_x))
-	if not greeted and on != "" and state == "idle" and not world.testing:
+	if not greeted and on != "" and state == "idle" and (not world.testing or greet_in_tests):
 		greeted = true
 		go("hello")
 	_physics(dt)
@@ -1505,7 +1511,9 @@ func _update_state(dt: float) -> void:
 				streak = 0
 				_end()
 		"lowbat", "charged", "hello":
-			if st > st_dur: _end()
+			if st > st_dur:
+				if state == "hello": kiss_next = true            # hello, then a kiss
+				_end()
 		"sleep":
 			if work_nap and world.idle_for() < 3:                 # you're back: wake up and get back to work
 				work_nap = false
