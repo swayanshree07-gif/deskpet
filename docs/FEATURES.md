@@ -110,18 +110,18 @@ Once installed (`integrations/install.sh` on Linux, `integrations\install.ps1` o
 
 | keys | does |
 |---|---|
-| **Ctrl+Alt+H** | bring PiaPia back after you quit it (does nothing if it's already here) |
-| **Ctrl+Alt+F** | feed bamboo: it eats, then stops on its own |
+| **Ctrl+Alt+P** | bring PiaPia back after you quit it (does nothing if it's already here) |
+| **Ctrl+Alt+B** | feed bamboo: it eats, then stops on its own |
 | **Ctrl+Alt+N** | nap time. press again to wake it up. it does *not* wake up on its own: not for food, not for work, not for you poking it |
-| **Ctrl+Alt+B** | a dance: a 4-move routine of twirls and ballet spins (ballet only in work mode) |
+| **Ctrl+Alt+D** | a dance: a 4-move routine of twirls and ballet spins (ballet only in work mode) |
 | **Ctrl+Alt+W** | work mode |
 | **Ctrl+Alt+C** | casual mode |
-| **Ctrl+Alt+P** | fast mood preview: the 3-minute mood steps become seconds (press again to go back) |
+| **Ctrl+Alt+F** | fast mood preview: the 3-minute mood steps become seconds (press again to go back) |
 | **Ctrl+Alt+Q** | quit PiaPia |
 
 The same options are in its right-click menu, with the shortcut shown next to each. "Nap time" turns into "Wake up" while it's sleeping.
 
-**Quit and come back.** *Quit PiaPia* in the menu (or Ctrl+Alt+Q) closes it. **Ctrl+Alt+H** brings it back, waving. You can also start it again from the Start menu (Windows) or with `godot --path app`. Only one PiaPia ever runs at a time.
+**Quit and come back.** *Quit PiaPia* in the menu (or Ctrl+Alt+Q) closes it. **Ctrl+Alt+P** brings it back, waving. You can also start it again from the Start menu (Windows) or with `godot --path app`. Only one PiaPia ever runs at a time.
 
 ---
 

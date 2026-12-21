@@ -3,7 +3,7 @@
 #   --gnome    window + cursor bridge (GNOME Shell extension; active after you log out and back in)
 #   --shell    terminal mode for your shell (bash / zsh / fish)
 #   --claude   PiaPia reacts to your Claude Code prompts
-#   --keys     keyboard shortcuts: Ctrl+Alt+H bring PiaPia back, Ctrl+Alt+F feed, N nap/wake, B dance, W work mode, C casual mode, P preview, Q quit
+#   --keys     keyboard shortcuts: Ctrl+Alt+P bring PiaPia back, Ctrl+Alt+B feed, N nap/wake, D dance, W work mode, C casual mode, F preview, Q quit
 #   --remove   undo all of the above
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -48,7 +48,7 @@ import ast, os, subprocess, sys
 mode, script, godot = sys.argv[1], sys.argv[2], os.path.realpath(sys.argv[3]) if sys.argv[3] else ""
 base = "org.gnome.settings-daemon.plugins.media-keys"
 root = "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/"
-keys = {"start": "h", "feed": "f", "nap": "n", "dance": "b", "work": "w", "casual": "c", "preview": "p", "quit": "q"}
+keys = {"start": "p", "feed": "b", "nap": "n", "dance": "d", "work": "w", "casual": "c", "preview": "f", "quit": "q"}
 def gs(*a): return subprocess.run(["gsettings", *a], capture_output=True, text=True, check=True).stdout.strip()
 cur = gs("get", base, "custom-keybindings").replace("@as", "").strip()
 paths = [p for p in (ast.literal_eval(cur) if cur else []) if "/piapia-" not in p]
@@ -66,6 +66,12 @@ else:
     for action in keys:
         subprocess.run(["gsettings", "reset-recursively", f"{base}.custom-keybinding:{root}piapia-{action}/"], capture_output=True)
 gs("set", base, "custom-keybindings", str(paths))
+if mode == "add":
+    for schema in ("org.gnome.desktop.wm.keybindings", "org.gnome.settings-daemon.plugins.media-keys"):
+        for line in gs("list-recursively", schema).splitlines():
+            for action, k in keys.items():
+                if f"'<Control><Alt>{k}'" in line or f"'<Primary><Alt>{k}'" in line:
+                    print(f"  note: Ctrl+Alt+{k.upper()} is also GNOME's '{line.split()[1]}'; change one of them in Settings -> Keyboard")
 PY2
 }
 
@@ -111,5 +117,5 @@ if want --claude; then
 fi
 if want --keys; then
   keys add
-  echo "✓ keyboard shortcuts: Ctrl+Alt+H bring PiaPia back · Ctrl+Alt+F feed · N nap/wake · B dance · W work mode · C casual mode · P preview · Q quit"
+  echo "✓ keyboard shortcuts: Ctrl+Alt+P bring PiaPia back · Ctrl+Alt+B feed · N nap/wake · D dance · W work mode · C casual mode · F preview · Q quit"
 fi

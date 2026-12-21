@@ -42,20 +42,20 @@ The short version is in the [README](../README.md); what it does is in [FEATURES
 
 | keys | |
 |---|---|
-| **Ctrl+Alt+H** | bring PiaPia back after you quit it (does nothing if it's already here) |
-| **Ctrl+Alt+F** | feed bamboo |
+| **Ctrl+Alt+P** | bring PiaPia back after you quit it (does nothing if it's already here) |
+| **Ctrl+Alt+B** | feed bamboo |
 | **Ctrl+Alt+N** | nap time / wake up |
-| **Ctrl+Alt+B** | dance |
+| **Ctrl+Alt+D** | dance |
 | **Ctrl+Alt+W** | work mode |
 | **Ctrl+Alt+C** | casual mode |
-| **Ctrl+Alt+P** | fast mood preview |
+| **Ctrl+Alt+F** | fast mood preview |
 | **Ctrl+Alt+Q** | quit |
 
 ## Quitting and bringing it back
 
 - **Quit:** right-click PiaPia → *Quit PiaPia*, or **Ctrl+Alt+Q**.
-- **Bring it back:** **Ctrl+Alt+H**. You can also start it the same way as the first time: `godot --path app` from the `piapia` folder, *PiaPia* in the Start menu (Windows), or double-click `PiaPia.exe`.
-- Only one PiaPia runs at a time, so pressing Ctrl+Alt+H while it's already on screen is safe.
+- **Bring it back:** **Ctrl+Alt+P**. You can also start it the same way as the first time: `godot --path app` from the `piapia` folder, *PiaPia* in the Start menu (Windows), or double-click `PiaPia.exe`.
+- Only one PiaPia runs at a time, so pressing Ctrl+Alt+P while it's already on screen is safe.
 
 ## Options
 
@@ -88,5 +88,6 @@ powershell -ExecutionPolicy Bypass -File integrations\install.ps1 -Remove     # 
 - *It never sits on your windows (Linux)*: the GNOME bridge isn't running. Check `gnome-extensions info piapia-bridge@piapia.github.io`, and log out and back in after installing it.
 - *After updating PiaPia, it never starts working or hides behind your auto-hiding dock (Linux)*: run `integrations/install.sh --gnome` again, then log out and back in.
 - *It ignores your terminal*: open a new terminal after installing the hook, and make sure PiaPia is running.
+- *Ctrl+Alt+D shows the desktop instead of dancing (Linux)*: some setups use Ctrl+Alt+D for "show desktop". The installer warns about it; remove that shortcut in Settings → Keyboard → View and Customise Shortcuts → Navigation → Hide all normal windows (Super+D still works).
 - *A Ctrl+Alt shortcut does nothing*: on Linux run `integrations/install.sh --keys` again (they're listed in Settings → Keyboard → Custom Shortcuts); on Windows another app may already use that combination.
 - *It's crying and you don't know why*: you ignored it. Pat its head.

@@ -16,7 +16,7 @@ const Sense := preload("res://scripts/sense.gd")
 const Terminal := preload("res://scripts/terminal.gd")
 
 const CA := KEY_MASK_CTRL | KEY_MASK_ALT
-const KEYS := {0: CA | KEY_F, 1: CA | KEY_N, 2: CA | KEY_B, 3: CA | KEY_P, 4: CA | KEY_W, 5: CA | KEY_C, 9: CA | KEY_Q}
+const KEYS := {0: CA | KEY_B, 1: CA | KEY_N, 2: CA | KEY_D, 3: CA | KEY_F, 4: CA | KEY_W, 5: CA | KEY_C, 9: CA | KEY_Q}
 
 var panda: Node2D
 var speech: Control
@@ -75,7 +75,7 @@ func _ready() -> void:
 	panda.setup(self)
 	terminal = Terminal.new(panda)
 	if not testing and _already_running():
-		get_tree().quit()                                  # Ctrl+Alt+H while it's already here: one PiaPia is plenty
+		get_tree().quit()                                  # Ctrl+Alt+P while it's already here: one PiaPia is plenty
 		return
 	_build_menu()
 	if args.has("debug") or testing:
@@ -127,7 +127,7 @@ func _build_menu() -> void:
 	menu.add_check_item("Fast mood preview", 3, KEYS[3])
 	menu.set_item_checked(menu.get_item_index(3), panda.mood.speed == "demo")
 	menu.add_separator()
-	menu.add_item("Quit PiaPia (Ctrl+Alt+H brings it back)", 9, KEYS[9])
+	menu.add_item("Quit PiaPia (Ctrl+Alt+P brings it back)", 9, KEYS[9])
 	menu.id_pressed.connect(_on_menu)
 	add_child(menu)
 

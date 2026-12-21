@@ -1,5 +1,5 @@
 # Sets up PiaPia's helpers on Windows: terminal mode in your PowerShell profile, Claude Code hooks,
-# and a Start menu shortcut with Ctrl+Alt+H to bring PiaPia back after you quit it.
+# and a Start menu shortcut with Ctrl+Alt+P to bring PiaPia back after you quit it.
 #   powershell -ExecutionPolicy Bypass -File integrations\install.ps1                         (add)
 #   powershell -ExecutionPolicy Bypass -File integrations\install.ps1 -Exe C:\path\PiaPia.exe  (add, using the .exe)
 #   powershell -ExecutionPolicy Bypass -File integrations\install.ps1 -Remove                 (undo)
@@ -26,7 +26,7 @@ foreach ($pair in @(@('UserPromptSubmit', 'prompt'), @('Stop', 'done'))) {
 New-Item -ItemType Directory -Force -Path (Split-Path $settings) | Out-Null
 $cfg | ConvertTo-Json -Depth 10 | Set-Content $settings
 
-# Start menu shortcut: Windows runs it on Ctrl+Alt+H from anywhere (PiaPia makes sure only one panda runs)
+# Start menu shortcut: Windows runs it on Ctrl+Alt+P from anywhere (PiaPia makes sure only one panda runs)
 $lnk = Join-Path ([Environment]::GetFolderPath('Programs')) 'PiaPia.lnk'
 if ($Remove) { Remove-Item $lnk -ErrorAction SilentlyContinue }
 else {
@@ -38,7 +38,7 @@ else {
         $godot = (Get-Command godot -ErrorAction SilentlyContinue).Source
         if ($godot) { $sc.TargetPath = $godot; $sc.Arguments = "--path `"$(Join-Path $repo 'app')`""; $sc.WorkingDirectory = Join-Path $repo 'app' }
     }
-    if ($sc.TargetPath) { $sc.Hotkey = 'CTRL+ALT+H'; $sc.Description = 'PiaPia'; $sc.Save(); 'Start menu shortcut added: Ctrl+Alt+H brings PiaPia back.' }
-    else { 'No PiaPia.exe or godot found: run again with -Exe C:\path\to\PiaPia.exe for the Ctrl+Alt+H shortcut.' }
+    if ($sc.TargetPath) { $sc.Hotkey = 'CTRL+ALT+P'; $sc.Description = 'PiaPia'; $sc.Save(); 'Start menu shortcut added: Ctrl+Alt+P brings PiaPia back.' }
+    else { 'No PiaPia.exe or godot found: run again with -Exe C:\path\to\PiaPia.exe for the Ctrl+Alt+P shortcut.' }
 }
 if ($Remove) { 'PiaPia helpers removed.' } else { 'Terminal mode + Claude Code hooks added. Open a new PowerShell window.' }
