@@ -50,6 +50,8 @@ PiaPia is a desktop pet for Linux and Windows: 85% mischievous troublemaker, 15%
 | start typing in a terminal | puts its specs on and works with you |
 | ignore it | regrets. yours. |
 
+*It disappeared*: it's not lost, just hiding. Press Ctrl+Alt+P.
+
 Everything you can do with it (both modes, keyboard shortcuts, mouse, windows, terminal): **[docs/FEATURES.md](docs/FEATURES.md)**
 
 ## System requirements
