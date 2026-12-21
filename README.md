@@ -60,24 +60,39 @@ Everything you can do with it (both modes, keyboard shortcuts, mouse, windows, t
 
 ## How to run
 
-1. **Get it**
+### Windows (no Godot needed)
+
+1. Download **`PiaPia-windows.zip`** from [Releases](https://github.com/swayanshree07-gif/deskpet/releases) and unzip it anywhere you'll keep it, for example `Documents\PiaPia`.
+2. Double-click **`PiaPia.exe`**. Windows may say *"Windows protected your PC"* because the app isn't signed: click **More info → Run anyway**. You only need to do this once.
+3. **Set up the shortcuts and terminal mode** (once): in that folder, open PowerShell and run
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File integrations\install.ps1
+   ```
+   Open a new PowerShell window afterwards. From now on **Ctrl+Alt+P** brings PiaPia back, and it starts by itself when you sign in.
+
+### Linux, or Windows from source
+
+1. **Get Godot 4.8** (the standard build, not .NET) from [godotengine.org](https://godotengine.org/download). Its download is named like `Godot_v4.8-stable_linux.x86_64` or `Godot_v4.8-stable_win64.exe`: rename it to `godot` (`godot.exe` on Windows) and put it somewhere on your PATH, so the `godot` command works. Distro packages are often an older version.
+
+2. **Get it**
    ```bash
    git clone https://github.com/swayanshree07-gif/deskpet.git
    cd deskpet
    ```
-   On Windows you can skip this and grab `PiaPia.exe` from [Releases](https://github.com/swayanshree07-gif/deskpet/releases).
 
-2. **Start it**
+3. **Start it**
    ```bash
    godot --path app
    ```
    PiaPia drops onto your screen, waves hello and blows you a kiss. Only the panda catches your mouse; the rest of your desktop works as usual.
 
-3. **Let it see your windows and your terminal** (once)
+4. **Let it see your windows and your terminal** (once)
    ```bash
    integrations/install.sh                                              # Linux
    powershell -ExecutionPolicy Bypass -File integrations\install.ps1    # Windows
    ```
-   This also sets up its keyboard shortcuts, and PiaPia starts by itself every time you log in. On Linux, log out and back in once so GNOME loads the small bridge extension. Everything stays on your computer, and anything that looks like a password or token is hidden before it's even written down.
+   This also sets up its keyboard shortcuts, and PiaPia starts by itself every time you log in. On Linux, log out and back in once so GNOME loads the small bridge extension (GNOME 45 or newer).
+
+Everything stays on your computer, and anything that looks like a password or token is hidden before it's even written down.
 
 Shortcuts, options, quitting and bringing it back, and troubleshooting: **[docs/SETUP.md](docs/SETUP.md)**
