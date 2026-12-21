@@ -11,7 +11,7 @@ Everything you can do with PiaPia. Setup is in [SETUP.md](SETUP.md).
 6. [With your windows](#6-with-your-windows)
 7. [While you work in a terminal](#7-while-you-work-in-a-terminal)
 8. [Looking after it](#8-looking-after-it)
-9. [All its faces](#9-all-its-faces)
+9. [All its poses and faces](#9-all-its-poses-and-faces)
 10. [Privacy](#10-privacy)
 
 ---
@@ -166,7 +166,11 @@ It only ever knows *that* you're typing, never *what*, except for the commands a
 
 ---
 
-## 9. All its faces
+## 9. All its poses and faces
+
+<p align="center">
+  <img src="media/poses.png" width="760" alt="all 41 of PiaPia's poses"/>
+</p>
 
 <p align="center">
   <img src="media/faces.png" width="760" alt="all 29 of PiaPia's faces"/>
