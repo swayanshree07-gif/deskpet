@@ -3,6 +3,7 @@
 #   --gnome    window + cursor bridge (GNOME Shell extension; active after you log out and back in)
 #   --shell    terminal mode for your shell (bash / zsh / fish)
 #   --claude   PiaPia reacts to your Claude Code prompts
+#   --keys     keyboard shortcuts: Ctrl+Alt+F feed, N nap/wake, B dance, W work mode, C casual mode, P preview, Q quit
 #   --remove   undo all of the above
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -40,6 +41,33 @@ json.dump(cfg, open(path, "w"), indent=2)
 PY
 }
 
+keys() {   # $1 = add | remove   (GNOME custom shortcuts; they work right away, no re-login)
+  command -v gsettings >/dev/null || { echo "(no gsettings: skipping keyboard shortcuts)"; return; }
+  python3 - "$1" "$here/keys/piapia-key.sh" <<'PY2'
+import ast, subprocess, sys
+mode, script = sys.argv[1], sys.argv[2]
+base = "org.gnome.settings-daemon.plugins.media-keys"
+root = "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/"
+keys = {"feed": "f", "nap": "n", "dance": "b", "work": "w", "casual": "c", "preview": "p", "quit": "q"}
+def gs(*a): return subprocess.run(["gsettings", *a], capture_output=True, text=True, check=True).stdout.strip()
+cur = gs("get", base, "custom-keybindings").replace("@as", "").strip()
+paths = [p for p in (ast.literal_eval(cur) if cur else []) if "/piapia-" not in p]
+if mode == "add":
+    for action, k in keys.items():
+        path = f"{root}piapia-{action}/"
+        rel = f"{base}.custom-keybinding:{path}"
+        q = lambda v: '"' + v.replace("\\", "\\\\").replace('"', '\\"') + '"'   # as a GVariant string
+        gs("set", rel, "name", q(f"PiaPia: {action}"))
+        gs("set", rel, "command", q(f"'{script}' {action}"))
+        gs("set", rel, "binding", q(f"<Control><Alt>{k}"))
+        paths.append(path)
+else:
+    for action in keys:
+        subprocess.run(["gsettings", "reset-recursively", f"{base}.custom-keybinding:{root}piapia-{action}/"], capture_output=True)
+gs("set", base, "custom-keybindings", str(paths))
+PY2
+}
+
 if [[ "$args" == *" --remove "* ]]; then
   gnome-extensions disable "$uuid" 2>/dev/null || true
   cur=$(gsettings get org.gnome.shell enabled-extensions 2>/dev/null || true)
@@ -49,6 +77,7 @@ if [[ "$args" == *" --remove "* ]]; then
   read -r rc _ <<< "$(rcfile)"
   [ -f "$rc" ] && sed -i "/$mark/d" "$rc"
   claude_hooks remove
+  keys remove
   echo "PiaPia helpers removed."
   exit 0
 fi
@@ -78,4 +107,8 @@ fi
 if want --claude; then
   claude_hooks add
   echo "✓ Claude Code hooks added to ~/.claude/settings.json"
+fi
+if want --keys; then
+  keys add
+  echo "✓ keyboard shortcuts: Ctrl+Alt+F feed · N nap/wake · B dance · W work mode · C casual mode · P preview · Q quit"
 fi

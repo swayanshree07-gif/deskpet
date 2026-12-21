@@ -43,15 +43,15 @@ Everything, in detail. The short version is in the [README](../README.md); what 
    - **rub its head** to pat it
    - **double-click it, then move slowly** and it follows you; click anywhere to stop
    - **circle the pointer round its belly** and it dances
-   - **right-click it** for a menu: feed (**F**), nap / wake up (**N**), dance (**D**), work mode (**W**), casual mode (**C**), fast mood preview (**P**), quit (**Q**). The letters work while the menu is open.
+   - **right-click it** for a menu: feed, nap / wake up, dance, work mode, casual mode, fast mood preview, quit. Each also has a keyboard shortcut that works from anywhere: **Ctrl+Alt+F / N / B / W / C / P / Q** (set up in step 3).
    - `-- --fast` runs the mood roller coaster in seconds instead of 3-minute steps; `-- --debug` shows its state and mood under it
 
 3. **Let it see your windows and your terminal** (optional, once)
    ```bash
    integrations/install.sh            # Linux: GNOME bridge + shell hook + Claude Code hooks
-   integrations/install.sh --shell    # ...or pick: --gnome, --shell, --claude  (--remove undoes everything)
+   integrations/install.sh --shell    # ...or pick: --gnome, --shell, --claude, --keys  (--remove undoes everything)
    ```
-   On Windows: `powershell -ExecutionPolicy Bypass -File integrations\install.ps1` (window riding works there without extra setup).
+   On Windows: `powershell -ExecutionPolicy Bypass -File integrations\install.ps1` (window riding and the Ctrl+Alt shortcuts work there without extra setup).
    Log out and back in once so GNOME loads the bridge, and open a new terminal for the shell hook.
    Everything stays on your computer: the hooks write to a local file that only PiaPia reads, and anything that looks like a password, token or key is replaced with `[hidden]` before it's written.
 
@@ -110,3 +110,4 @@ Everything, in detail. The short version is in the [README](../README.md); what 
 - *It ignores your terminal*: open a new terminal after installing the hook, and make sure PiaPia is running (the hook stays silent otherwise).
 - *The panda is under the control panel* (prototype): drag it out. It doesn't mind. (It minds a little.)
 - *It's crying and you don't know why*: you ignored it. Pat its head. Think about what you've done.
+- *A Ctrl+Alt shortcut does nothing*: on Linux run `integrations/install.sh --keys` again (they show up in Settings → Keyboard → Custom Shortcuts); on Windows another app may already own that combination.

@@ -41,6 +41,28 @@ public static class PiaPiaSense {
 
     public static void Init() { try { SetProcessDpiAwarenessContext(new IntPtr(-4)); } catch { } }
 
+    // Keyboard shortcuts, only while PiaPia runs: Ctrl+Alt+F feed, N nap/wake, B dance, W work, C casual, P preview, Q quit.
+    // Registered on this thread; a key that another app already owns is simply skipped.
+    [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr h, int id, uint mods, uint vk);
+    [DllImport("user32.dll")] static extern bool PeekMessage(out MSG m, IntPtr h, uint min, uint max, uint remove);
+    struct MSG { public IntPtr hwnd; public uint message; public IntPtr wParam, lParam; public uint time; public POINT pt; }
+    static readonly string[] Actions = { "feed", "nap", "dance", "work", "casual", "preview", "quit" };
+    static readonly uint[] Vks = { 0x46, 0x4E, 0x42, 0x57, 0x43, 0x50, 0x51 };   // F N B W C P Q
+    public static void RegisterKeys() {
+        for (int i = 0; i < Vks.Length; i++) RegisterHotKey(IntPtr.Zero, 0x7000 + i, 0x0002 | 0x0001 | 0x4000, Vks[i]);   // Ctrl+Alt, no repeat
+    }
+    // Shortcut presses since the last call, as event lines for PiaPia's inbox.
+    public static string Keys() {
+        var sb = new StringBuilder();
+        MSG m;
+        while (PeekMessage(out m, IntPtr.Zero, 0x0312, 0x0312, 1)) {               // WM_HOTKEY
+            int i = m.wParam.ToInt32() - 0x7000;
+            if (i >= 0 && i < Actions.Length)
+                sb.Append("{\"k\":\"key\",\"a\":\"" + Actions[i] + "\",\"t\":" + DateTimeOffset.UtcNow.ToUnixTimeSeconds() + "}\n");
+        }
+        return sb.ToString();
+    }
+
     // Commands from PiaPia on stdin ("pass 1" / "pass 0"), read on a background thread so the main loop never blocks.
     public static volatile bool Pass = true;      // start click-through: never block the desktop by default
     public static volatile bool StdinClosed = false;
@@ -127,10 +149,14 @@ public static class PiaPiaSense {
 $last = ""
 $n = 0
 [PiaPiaSense]::StartReader()
+[PiaPiaSense]::RegisterKeys()
+$inbox = Join-Path $env:LOCALAPPDATA 'PiaPia\events.jsonl'
 while ($true) {
     $n++
     if ($Self -gt 0 -and $n % 30 -eq 0 -and -not (Get-Process -Id $Self -ErrorAction SilentlyContinue)) { break }
     if ($Self -gt 0) { [void][PiaPiaSense]::ClickThrough([uint32]$Self, [PiaPiaSense]::Pass) }
+    $k = [PiaPiaSense]::Keys()
+    if ($k) { try { [IO.File]::AppendAllText($inbox, $k) } catch { } }
     $s = [PiaPiaSense]::Snapshot([uint32]$Self)
     if ($s -ne $last) { [Console]::Out.WriteLine($s); [Console]::Out.Flush(); $last = $s }
     Start-Sleep -Milliseconds 33

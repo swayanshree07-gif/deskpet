@@ -16,6 +16,9 @@ const Sense := preload("res://scripts/sense.gd")
 const Terminal := preload("res://scripts/terminal.gd")
 const SelfTest := preload("res://scripts/selftest.gd")
 
+const CA := KEY_MASK_CTRL | KEY_MASK_ALT
+const KEYS := {0: CA | KEY_F, 1: CA | KEY_N, 2: CA | KEY_B, 3: CA | KEY_P, 4: CA | KEY_W, 5: CA | KEY_C, 9: CA | KEY_Q}
+
 var panda: Node2D
 var speech: Control
 var particles: Node2D
@@ -92,19 +95,19 @@ func _exit_tree() -> void:
 
 func _build_menu() -> void:
 	menu = PopupMenu.new()
-	# one key each while the menu is open (shown next to the option)
-	menu.add_item("Feed bamboo", 0, KEY_F)
-	menu.add_item("Nap time", 1, KEY_N)
-	menu.add_item("Dance!", 2, KEY_D)
+	# Ctrl+Alt+letter: works from anywhere once the shortcuts are installed (integrations/), and here in the menu
+	menu.add_item("Feed bamboo", 0, KEYS[0])
+	menu.add_item("Nap time", 1, KEYS[1])
+	menu.add_item("Dance!", 2, KEYS[2])
 	menu.add_separator()
-	menu.add_radio_check_item("Work mode (stays put)", 4, KEY_W)
-	menu.add_radio_check_item("Casual mode (roams around)", 5, KEY_C)
+	menu.add_radio_check_item("Work mode (stays put)", 4, KEYS[4])
+	menu.add_radio_check_item("Casual mode (roams around)", 5, KEYS[5])
 	_sync_mode_items()
 	menu.add_separator()
-	menu.add_check_item("Fast mood preview", 3, KEY_P)
+	menu.add_check_item("Fast mood preview", 3, KEYS[3])
 	menu.set_item_checked(menu.get_item_index(3), panda.mood.speed == "demo")
 	menu.add_separator()
-	menu.add_item("Quit PiaPia", 9, KEY_Q)
+	menu.add_item("Quit PiaPia", 9, KEYS[9])
 	menu.id_pressed.connect(_on_menu)
 	add_child(menu)
 
@@ -112,6 +115,12 @@ func _build_menu() -> void:
 func _sync_mode_items() -> void:
 	menu.set_item_checked(menu.get_item_index(4), panda.mode == "work")
 	menu.set_item_checked(menu.get_item_index(5), panda.mode != "work")
+
+
+## A keyboard shortcut came in (GNOME / the Windows helper): same as picking it in the menu.
+func key_action(a: String) -> void:
+	var id: int = {"feed": 0, "nap": 1, "dance": 2, "preview": 3, "work": 4, "casual": 5, "quit": 9}.get(a, -1)
+	if id >= 0: _on_menu(id)
 
 
 func _on_menu(id: int) -> void:

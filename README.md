@@ -18,46 +18,55 @@ PiaPia is a desktop pet for Linux and Windows: 85% mischievous troublemaker, 15%
   <img src="docs/media/terminal.gif" width="300" alt="laughs at sl, hides from rm -rf, gasps at a Monday force push"/>
 </p>
 
-### it was ordered exactly like this
+### the brief, more or less
 
-Real lines from the person who asked for it:
+> "it should be super cute uk... a baby panda in diapers n a red bow tie who thinks he owns the whole desktop"
 
-> "when he tries to grab my attention, add that kiss emotions na.."
+> "85% mischievous little troublemaker n 15% royal gentleman... the bow tie stays. always"
 
-> "if it needs attention, it will come near my pointer or below it n try to grab attention"
+> "snark 200/100. yes 200. he can tease me, laugh when my build fails... but never ever insult okay"
 
-> "m very workholic...so it should also reflect that"
+> "m a workaholic so he works with me...specs on, tiny laptop, typing when i type, thinking n nodding like he gets it"
 
-> "while working, once in 3 mins, u nodd ur head as if u understanding things"
+> "if i ignore him he gets grumpy, throws a tantrum, cries himself to sleep... n then just waits for me to come back n pat him"
 
-> "if i bring the pointer near it, it should stop typing n with that same eyes look at my pointer"
+> "n when i come back he blows me a kiss na...he missed me"
 
-> "it should appear as if typing while the keyboard is not visible right"
+> "he's a real panda... bamboo all day, nap right after, waddles slowly, falls off things for no reason"
 
-> "areee twirling means moving round and round happily at one place...n twirling head means chakkar aana"
+> "throw him n he gets chakkar...circle his belly n he twirls happily...he has feelings ok, treat him nicely"
 
-> "when throwing the piapia, its like it has no weight...add a little bit weight to it"
-
-> "when i click nap time... it doesnt wake up until i click wake up... i will wake it up myself okay??"
-
-All of these are in. The twirl one took three attempts. The panda remembers.
-
-### shortcut keys
+### do this, it will do that
 
 | do this | and PiaPia |
 |---|---|
 | rub its head | gets patted (and sometimes blows you a kiss) |
 | circle the pointer round its belly | dances round and round, paws up |
 | click its feet | jumps |
-| press, drag, let go | gets picked up, carried, thrown |
+| click it five times | attitude. seven: a tantrum |
+| press, drag, let go | gets picked up, carried, thrown (it's chubby, it has weight) |
+| swing it round and round | chakkar aana 😵‍💫 |
 | double-click, then move slowly | follows your pointer |
-| right-click it, then **F** | feed bamboo |
-| right-click it, then **N** | nap time (it sleeps until you press **N** again: wake up) |
-| right-click it, then **D** | a dance routine |
-| right-click it, then **W** / **C** | work mode (stays put) / casual mode (roams) |
-| right-click it, then **Q** | quit |
+| start typing in a terminal | puts its specs on and works with you |
+| ignore it | regrets. yours. |
 
-Everything it does, in detail (moods, faces, work mode, physics, terminal reactions): **[docs/FEATURES.md](docs/FEATURES.md)**
+### shortcut keys
+
+Work from anywhere, no clicking:
+
+| keys | |
+|---|---|
+| **Ctrl+Alt+F** | feed bamboo |
+| **Ctrl+Alt+N** | nap time / wake up (it sleeps until *you* wake it) |
+| **Ctrl+Alt+B** | dance |
+| **Ctrl+Alt+W** | work mode: stays exactly where you put it |
+| **Ctrl+Alt+C** | casual mode: roams, climbs, hops between windows |
+| **Ctrl+Alt+P** | fast mood preview |
+| **Ctrl+Alt+Q** | quit |
+
+All of them are in its right-click menu too.
+
+Everything it does, in detail (both modes, every action, emotion, animation and all 29 faces): **[docs/FEATURES.md](docs/FEATURES.md)**
 
 ## System requirements
 
@@ -85,6 +94,6 @@ Everything it does, in detail (moods, faces, work mode, physics, terminal reacti
    integrations/install.sh                                              # Linux
    powershell -ExecutionPolicy Bypass -File integrations\install.ps1    # Windows
    ```
-   On Linux, log out and back in once so GNOME loads the small bridge extension. Everything stays on your computer, and anything that looks like a password or token is hidden before it's even written down.
+   This also sets up the Ctrl+Alt shortcuts. On Linux, log out and back in once so GNOME loads the small bridge extension. Everything stays on your computer, and anything that looks like a password or token is hidden before it's even written down.
 
 Every option, building your own `.exe`, and troubleshooting: **[docs/SETUP.md](docs/SETUP.md)**

@@ -270,11 +270,17 @@ func _t_hello() -> void:
 
 func _t_menu() -> void:
 	reset(400)
-	var keys := {0: KEY_F, 1: KEY_N, 2: KEY_D, 4: KEY_W, 5: KEY_C, 3: KEY_P, 9: KEY_Q}
 	var ok := true
-	for id in keys:
-		ok = ok and m.menu.get_item_accelerator(m.menu.get_item_index(id)) == keys[id]
-	expect(ok, "menu shortcut keys: F feed, N nap, D dance, W work, C casual, P preview, Q quit")
+	for id in m.KEYS:
+		ok = ok and m.menu.get_item_accelerator(m.menu.get_item_index(id)) == m.KEYS[id]
+	expect(ok, "menu shows the shortcuts: Ctrl+Alt+F feed, N nap, B dance, W work, C casual, P preview, Q quit")
+	_ev('{"k":"key","a":"work","t":%d}' % int(Time.get_unix_time_from_system()))
+	await _wait(.6)
+	expect(p.mode == "work", "Ctrl+Alt+W from the keyboard: work mode")
+	_ev('{"k":"key","a":"casual","t":%d}' % int(Time.get_unix_time_from_system()))
+	_ev('{"k":"key","a":"work","t":%d}' % int(Time.get_unix_time_from_system() - 3600))
+	await _wait(.6)
+	expect(p.mode == "casual", "Ctrl+Alt+C: casual mode (and an old key press from before PiaPia started is ignored)")
 	m._on_menu(1)
 	await _wait(.4)
 	expect(p.state == "sleep" and m.menu.get_item_text(m.menu.get_item_index(1)) == "Wake up", "Nap time: asleep, option now says Wake up")

@@ -62,7 +62,10 @@ func tick(dt: float) -> void:
 	DirAccess.remove_absolute(tmp)
 	for line in txt.split("\n", false):
 		var e: Variant = JSON.parse_string(line)
-		if e is Dictionary:
+		if e is Dictionary and e.get("k", "") == "key":
+			if Time.get_unix_time_from_system() - float(e.get("t", 0)) < 10:   # ignore keys pressed while PiaPia wasn't running
+				p.world.key_action(str(e.get("a", "")))
+		elif e is Dictionary:
 			p.world.touch()                            # typing counts as "you're around"
 			last_event = p.world.clock
 			handle(e)
