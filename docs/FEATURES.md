@@ -83,6 +83,7 @@ In work mode it only leaves its spot to come and sit under your pointer when it 
 | make it twirl | circle the pointer round its belly |
 | make it follow your pointer | double-click it, then move slowly. Click anywhere to let go |
 | boop it | click it |
+| make it cheeky | click it three times quickly |
 | pick it up | press and drag |
 | throw it | drag and let go while moving |
 | make it dizzy | hold it and swing it round and round |
