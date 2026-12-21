@@ -14,7 +14,7 @@ func run(main: Node, name: String, shots: String) -> void:
 	dir = shots
 	DirAccess.make_dir_recursive_absolute(dir)
 	await _wait(.2)
-	var names := ["basic", "hello", "menu", "windows", "climb", "taskbar", "dance", "ballet", "walk", "work", "breaks", "standby", "battery", "lead", "terminal", "mood"] if name == "all" else [name]
+	var names := ["basic", "hello", "menu", "windows", "climb", "taskbar", "dance", "ballet", "walk", "work", "breaks", "standby", "kisses", "battery", "lead", "terminal", "mood"] if name == "all" else [name]
 	for n in names:
 		print("== ", n)
 		await call("_t_" + n)
@@ -59,6 +59,7 @@ func reset(x: float) -> void:
 	m.bar_raise = 0
 	m.terminal.claude_busy_since = -1
 	m.fake_work = null
+	p.kiss_next = false; p.term_away = 0; p.was_idle = false
 	p.brk = ""; p.by_step = ""; p.by_left = 0; p.commuting = false; p.dance_left = 0
 	p.menu_nap = false; p.work_react_until = 0; p.work_nap = false
 	m.fake_battery = null
@@ -279,8 +280,14 @@ func _t_menu() -> void:
 	m._on_menu(0)
 	await _wait(.4)
 	expect(p.state == "eat", "Feed bamboo: eats")
-	await _wait(9)
-	expect(p.state != "eat", "and stops on its own")
+	var ended := false
+	var last_st: float = p.st
+	var t0e: float = m.clock
+	while m.clock - t0e < 12 and not ended:
+		await _frames(1)
+		ended = p.state != "eat" or p.st < last_st             # it finished (it may pick bamboo again later)
+		last_st = p.st
+	expect(ended, "and stops on its own")
 	reset(400)
 	m._on_menu(2)
 	var seen := []
@@ -328,6 +335,39 @@ func _t_breaks() -> void:
 	m.fake_work.idle = 0.0
 	await _until_state(["work", "walk"], 3)
 	expect(p.state in ["work", "walk"] and p.brk == "", "you start typing: snack down, back to the laptop")
+	m.fake_work = null
+
+
+func _t_kisses() -> void:
+	reset(400)
+	p.pat_kiss = 1.0
+	p.go("pet")
+	await _until_state(["kiss"], 6)
+	expect(p.state == "kiss", "after you pat its head: blows a kiss")
+	await _wait(.9)
+	await shot("kisses_01_after_pat")
+	p.pat_kiss = .45
+	reset(400)
+	m.fake_work = {"term": false, "open": true, "idle": 0.0}
+	p.go("idle")
+	await _wait(.3)
+	p.term_away = 130
+	m.fake_work = {"term": true, "idle": 0.0}
+	await _until_state(["kiss"], 3)
+	expect(p.state == "kiss", "back at the terminal after a while: a kiss first")
+	await _until_state(["walk", "work"], 5)
+	expect(p.state in ["walk", "work"], "then off to work")
+	reset(400)
+	m.fake_work = {"term": true, "idle": 0.0}
+	await _until_state(["work"], 15)
+	m.fake_work.idle = 430.0
+	await _until_state(["sleep"], 3)
+	m.fake_work.idle = 0.0
+	await _until_state(["yawn"], 3)
+	await _until_state(["kiss"], 5)
+	expect(p.state == "kiss", "asleep at the laptop, you come back: yawn, then a kiss")
+	await _until_state(["work"], 5)
+	expect(p.state == "work", "then back to work")
 	m.fake_work = null
 
 

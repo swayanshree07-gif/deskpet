@@ -103,6 +103,10 @@ var brk_t := 0.0
 var work_react_until := 0.0       # reacting to your terminal while working (face + line, laptop stays)
 var work_react_kind := ""
 var work_quiet := false
+var pat_kiss := .45                # chance of a blown kiss after you pat its head
+var kiss_next := false             # blow a kiss as soon as it's free (you just came back)
+var term_away := 0.0               # seconds you've been away from the terminal
+var was_idle := false              # you'd left the computer alone for 5+ minutes
 var menu_nap := false              # you sent it to bed from the menu: it sleeps until you wake it
 var dance_left := 0                # moves left in a dance routine from the menu
 const GRAVITY := 2400.0
@@ -481,6 +485,10 @@ func _end() -> void:
 
 ## Real panda nature: lots of eating, food-coma naps, slow walks.
 func _next_behaviour(prev: String) -> void:
+	if kiss_next and on != "" and not menu_nap:
+		kiss_next = false
+		go("kiss")                                              # you're back!
+		return
 	if brk == "snack" and prev == "tea" and world.at_terminal():
 		go("eat")                                               # your break: drink first, then a snack
 		st_dur = BY_EAT
@@ -620,6 +628,23 @@ func work_spot() -> float:
 
 
 ## Head to the work corner (hop off a window first), then open the laptop.
+## You came back (to the terminal after 2+ minutes elsewhere, or to the computer after 5+ idle minutes): a kiss.
+func _check_back(dt: float) -> void:
+	var idle: float = world.idle_for()
+	var at_term: bool = world.at_terminal()
+	if idle >= 300: was_idle = true
+	if not at_term: term_away += dt
+	var back := (was_idle and idle < 3) or (at_term and term_away >= 120)
+	if idle < 3: was_idle = false
+	if at_term: term_away = 0
+	if not back or menu_nap or on == "":
+		return
+	if state == "sleep" or state in ["held", "fall", "land", "pet", "kiss", "reunion", "hug"]:
+		kiss_next = true                                        # as soon as it's free
+	else:
+		go("kiss")
+
+
 ## Your terminal's open, but you're busy somewhere else.
 func _wants_standby() -> bool:
 	if on == "" or menu_nap or not world.terminal_open() or world.at_terminal():
@@ -1012,6 +1037,7 @@ func tick(dt: float) -> void:
 			by_left = maxf(0, st_dur - st)
 		elif by_step == "" and state in ["idle", "walk", "mischief", "royal"] and not commuting and _wants_standby():
 			_standby_next()
+	_check_back(dt)
 	if not greeted and on != "" and state == "idle" and not world.testing:
 		greeted = true
 		go("hello")
@@ -1375,6 +1401,7 @@ func _update_state(dt: float) -> void:
 			if work_nap and world.idle_for() < 3:                 # you're back: wake up and get back to work
 				work_nap = false
 				say("workWake", 2.6, {}, true)
+				kiss_next = true
 				go("yawn")
 				return
 			var cyc := int(t / 3.0)
@@ -1387,6 +1414,9 @@ func _update_state(dt: float) -> void:
 			if randf() < dt * 5: puff("heart", position + Vector2(randf_range(-W() * .3, W() * .3), -H() * randf_range(.8, 1)), 1.5, "", randf_range(14, 26))
 			if st > st_dur:
 				last_pet_end = t
+				if mood.phase == "" and randf() < pat_kiss:
+					go("kiss")                                  # thank you for the pats
+					return
 				_end()
 		"attention":
 			var dir := signf(walk_target - position.x)
