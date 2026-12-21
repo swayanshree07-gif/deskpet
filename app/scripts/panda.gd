@@ -97,6 +97,9 @@ var by_step := ""                  # "", "drink", "eat", "patrol", "attention"
 var by_left := 0.0                 # time left in the drink / eat step (survives being picked up)
 var by_laps := 0
 var by_again := -1e9
+const BREAK_AFTER := 60.0          # a minute without typing at the terminal = you're on a break
+var brk := ""                      # what it does on your break: "ponder" (think/nod) or "snack" (drink, then eat)
+var brk_t := 0.0
 var work_react_until := 0.0       # reacting to your terminal while working (face + line, laptop stays)
 var work_react_kind := ""
 var work_quiet := false
@@ -478,6 +481,15 @@ func _end() -> void:
 
 ## Real panda nature: lots of eating, food-coma naps, slow walks.
 func _next_behaviour(prev: String) -> void:
+	if brk == "snack" and prev == "tea" and world.at_terminal():
+		go("eat")                                               # your break: drink first, then a snack
+		st_dur = BY_EAT
+		return
+	if brk == "snack" and prev == "eat":
+		brk = ""
+		if world.at_terminal():
+			go("work")                                          # back at the laptop (asleep if you're still away)
+			return
 	if _wants_work():
 		by_step = ""
 		go_work()
@@ -532,21 +544,38 @@ func _work(dt: float) -> void:
 		rig.show_props(["laptop"])
 		say("workNap", 2.6)
 		return
+	var busy: bool = world.terminal.claude_busy()
+	if idle >= BREAK_AFTER and not busy:                        # you're on a break: so is it
+		if brk == "":
+			brk = "ponder" if randf() < .5 else "snack"
+			brk_t = 0
+		if brk == "snack":
+			go("tea")
+			st_dur = BY_DRINK
+			return
+		brk_t += dt
+	else:
+		brk = ""
 	work_t += dt
-	tea_t += dt
-	streak += dt
-	if tea_t >= TEA_EVERY:
-		go("tea")
-		return
-	if streak >= STRETCH_AFTER:
-		go("stretch")
-		return
+	if not busy:                                                # Claude's working: hands stay on the keys, no breaks
+		tea_t += dt
+		streak += dt
+		if tea_t >= TEA_EVERY:
+			go("tea")
+			return
+		if streak >= STRETCH_AFTER:
+			go("stretch")
+			return
 	var hour: int = Time.get_datetime_dict_from_system().hour
 	if hour >= 1 and hour < 5 and world.clock - last_nag > 1200:
 		last_nag = world.clock
 		say("sleepNag", 3.4, {"time": "%d:%02d" % [hour, Time.get_datetime_dict_from_system().minute]})
 	var c := fmod(work_t, WORK_TYPE + WORK_THINK + WORK_NOD)
 	var ph := 0 if c < WORK_TYPE else (1 if c < WORK_TYPE + WORK_THINK else 2)
+	if busy:
+		ph = 0                                                  # Claude's working: typing the whole time
+	elif brk == "ponder":
+		ph = 1 if fmod(brk_t, WORK_THINK + WORK_NOD) < WORK_THINK else 2
 	if work_react_until > 0:
 		if t < work_react_until:
 			return                                          # still making the face about what you just did
@@ -593,8 +622,9 @@ func work_spot() -> float:
 ## Head to the work corner (hop off a window first), then open the laptop.
 ## Your terminal's open, but you're busy somewhere else.
 func _wants_standby() -> bool:
-	return on != "" and not menu_nap and mood.phase == "" and mood.stage == 0 and world.terminal_open() \
-		and not world.at_terminal() and (by_step != "" or world.clock > by_again)
+	if on == "" or menu_nap or not world.terminal_open() or world.at_terminal():
+		return false
+	return by_step != "" or (mood.phase == "" and mood.stage == 0 and world.clock > by_again)   # once started, it sees it through
 
 
 func _standby_next() -> void:
@@ -975,6 +1005,9 @@ func tick(dt: float) -> void:
 		if not commuting and _wants_work() and (state in ["idle", "walk", "mischief", "royal"] or (by_step != "" and state in ["tea", "eat", "attention"])):
 			by_step = ""
 			go_work()
+		elif brk == "snack" and state in ["tea", "eat"] and world.idle_for() < 3 and world.at_terminal():
+			brk = ""
+			go_work()
 		elif by_step in ["drink", "eat"] and state == ("tea" if by_step == "drink" else "eat"):
 			by_left = maxf(0, st_dur - st)
 		elif by_step == "" and state in ["idle", "walk", "mischief", "royal"] and not commuting and _wants_standby():
@@ -1322,12 +1355,15 @@ func _update_state(dt: float) -> void:
 			if mood.phase == "snack" and st > 3 and randf() < dt * .28: say("eatChat", 3.4)
 			if randf() < dt * 1.6: puff("leaf", position + Vector2(randf_range(-20, 30), -H() * .6), 1.3)
 			rig.set_bamboo(200 + minf(70, st * 10))
-			if st > st_dur: _end()
+			if st > st_dur:
+				if by_step == "eat": by_left = 0
+				_end()
 		"work":
 			_work(dt)
 		"tea":
 			if st > st_dur:
 				tea_t = 0
+				if by_step == "drink": by_left = 0                # finished its cup: on to the next step
 				_end()
 		"stretch":
 			if st > st_dur:

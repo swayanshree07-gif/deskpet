@@ -14,7 +14,7 @@ func run(main: Node, name: String, shots: String) -> void:
 	dir = shots
 	DirAccess.make_dir_recursive_absolute(dir)
 	await _wait(.2)
-	var names := ["basic", "hello", "menu", "windows", "climb", "taskbar", "dance", "ballet", "walk", "work", "standby", "battery", "lead", "terminal", "mood"] if name == "all" else [name]
+	var names := ["basic", "hello", "menu", "windows", "climb", "taskbar", "dance", "ballet", "walk", "work", "breaks", "standby", "battery", "lead", "terminal", "mood"] if name == "all" else [name]
 	for n in names:
 		print("== ", n)
 		await call("_t_" + n)
@@ -59,6 +59,8 @@ func reset(x: float) -> void:
 	m.bar_raise = 0
 	m.terminal.claude_busy_since = -1
 	m.fake_work = null
+	p.brk = ""; p.by_step = ""; p.by_left = 0; p.commuting = false; p.dance_left = 0
+	p.menu_nap = false; p.work_react_until = 0; p.work_nap = false
 	m.fake_battery = null
 	p.mood.feeling = "happy"
 	p.position = Vector2(x, m.floor_y())
@@ -289,6 +291,46 @@ func _t_menu() -> void:
 	expect(seen.size() >= 4 and seen.has("twirl") and seen.has("ballet"), "Dance!: a routine, both twirls taking turns (%s)" % " > ".join(seen))
 
 
+func _t_breaks() -> void:
+	reset(400)
+	m.fake_work = {"term": true, "idle": 0.0}
+	await _until_state(["work"], 15)
+	m.terminal.claude_busy_since = m.clock
+	p.work_t = p.WORK_TYPE + 5                                    # would be thinking time...
+	p.tea_t = p.TEA_EVERY + 1                                     # ...and tea time
+	m.fake_work.idle = 200.0
+	await _wait(1)
+	expect(p.state == "work" and p.work_phase == 0 and p.rig.arm_p[0].visible, "Claude's working: hands typing the whole time (no thinking, no tea)")
+	await shot("breaks_01_claude_typing")
+	m.terminal.claude_busy_since = -1
+	p.tea_t = 0
+	m.fake_work.idle = 0.0
+	p.brk = ""
+	await _wait(.5)
+	p.brk = "ponder"; p.brk_t = 0
+	m.fake_work.idle = 90.0
+	await _wait(.6)
+	expect(p.state == "work" and p.work_phase == 1, "your break, pondering kind: thinks")
+	p.brk_t = p.WORK_THINK + 1
+	await _wait(.6)
+	expect(p.work_phase == 2, "then nods")
+	p.work_t = 0
+	m.fake_work.idle = 0.0
+	await _wait(.6)
+	expect(p.brk == "" and p.work_phase == 0, "you type again: back to typing")
+	p.brk = "snack"
+	m.fake_work.idle = 90.0
+	await _until_state(["tea"], 3)
+	expect(p.state == "tea" and absf(p.st_dur - p.BY_DRINK) < 1, "your break, snack kind: drinks first")
+	p.st = p.st_dur - .1
+	await _until_state(["eat"], 3)
+	expect(p.state == "eat" and absf(p.st_dur - p.BY_EAT) < 1, "then eats")
+	m.fake_work.idle = 0.0
+	await _until_state(["work", "walk"], 3)
+	expect(p.state in ["work", "walk"] and p.brk == "", "you start typing: snack down, back to the laptop")
+	m.fake_work = null
+
+
 func _t_standby() -> void:
 	reset(400)
 	m.fake_work = {"term": false, "open": true, "idle": 0.0}
@@ -300,7 +342,7 @@ func _t_standby() -> void:
 	p.st = p.st_dur - .1
 	await _until_state(["eat"], 3)
 	expect(p.state == "eat" and absf(p.st_dur - p.BY_EAT) < 1, "then eats bamboo for 5 min")
-	if p.state != "eat": print("    by_step=%s by_left=%s st=%s st_dur=%s stage=%s phase=%s" % [p.by_step, p.by_left, p.st, p.st_dur, p.mood.stage, p.mood.phase]); note("eatfail")
+	if p.state != "eat" or absf(p.st_dur - p.BY_EAT) >= 1: print("    by_step=%s by_left=%s st=%s st_dur=%s stage=%s phase=%s" % [p.by_step, p.by_left, p.st, p.st_dur, p.mood.stage, p.mood.phase]); note("eatfail")
 	var lonely0: float = p.mood.lonely
 	await _wait(2)
 	expect(p.mood.lonely <= lonely0 + .01, "doesn't get lonely while it snacks")
@@ -487,8 +529,10 @@ func _t_work() -> void:
 	await _wait(3)
 	expect(p.state == "sleep", "stays asleep while you're away")
 	m.fake_work.idle = 0.0
-	await _wait(2.4)
-	expect(p.state == "work", "you're back: yawns and gets back to work")
+	await _until_state(["yawn"], 3)
+	var yawned: bool = p.state == "yawn"
+	await _until_state(["work"], 6)
+	expect(yawned and p.state == "work", "you're back: yawns and gets back to work")
 	m.fake_work.term = false
 	await _wait(9.5)
 	expect(p.state != "work", "you leave the terminal: back to panda things")
