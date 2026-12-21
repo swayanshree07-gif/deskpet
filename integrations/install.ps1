@@ -35,7 +35,7 @@ foreach ($pair in @(@('UserPromptSubmit', 'prompt'), @('Stop', 'done'))) {
 }
 if (-not @($cfg.hooks.PSObject.Properties).Count) { $cfg.PSObject.Properties.Remove('hooks') }
 New-Item -ItemType Directory -Force -Path (Split-Path $settings) | Out-Null
-# UTF-8 without a BOM, like Claude Code writes it (Set-Content would use the system code page and garble non-ASCII text)
+# UTF-8 without a BOM, like Swan writes it (Set-Content would use the system code page and garble non-ASCII text)
 [IO.File]::WriteAllText($settings, ($cfg | ConvertTo-Json -Depth 20), (New-Object Text.UTF8Encoding $false))
 
 # Start menu shortcut: Windows runs it on Ctrl+Alt+P from anywhere (PiaPia makes sure only one panda runs)
