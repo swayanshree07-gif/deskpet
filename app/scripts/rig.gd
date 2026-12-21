@@ -162,11 +162,11 @@ func _build() -> void:
 	front.append(_sprite(root_c, "tie"))
 	bamboo_spr = _sprite(root_c, "bamboo")
 	bamboo_spr.region_enabled = true
-	_prop(root_c, "laptop")                          # behind the arms: the paws rest on it
 	for side in ["L", "R"]:
 		var ap := _pivot(root_c, 144.0 if side == "L" else 256.0, 296)
 		_sprite(ap[1], "arm" + side)
 		arm_p.append(ap[0])
+	_prop(root_c, "laptop")                          # in front of the arms: the keyboard is behind the screen
 	for n in ["type_lines", "arm_chin", "arms_folded", "arm_tea", "tea_steam", "think_bubble", "stretch_lines"]:
 		_prop(root_c, n)
 	for i in 3:

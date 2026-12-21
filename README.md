@@ -175,7 +175,7 @@ A small sample of its repertoire:
 | `why is this STILL not working` (to Claude) | "'still not working.' wow. so specific. the robot's gonna LOVE that." |
 | being rude to Claude | "HEY! be nice to the robot! it's trying its best! ...like me!" |
 
-**Work mode.** While you're working in a terminal (or Claude is working for you), PiaPia waddles to the bottom-right corner, puts its specs on and opens its tiny laptop. Then it loops: types along for 3 minutes, thinks for 3 (eyes up, paw on chin), nods for 3 ("mm, mm", arms folded, totally following). Bamboo tea every 25 minutes, a mandatory stretch after an hour nonstop, and after 1 am it tells you to go to bed. Seven quiet minutes and it falls asleep on the keyboard; come back and it swears it was compiling. It only ever knows *that* you typed, never *what*.
+**Work mode.** While you're working in a terminal (or Claude is working for you), PiaPia waddles to the bottom-right corner, puts its specs on and opens its tiny laptop. Then it loops: types away for 3 minutes (keyboard hidden behind the screen, obviously), thinks for 1 (eyes up, paw on chin), nods for 1 ("mm. mm.", arms folded, totally following). Bamboo tea every 25 minutes, a mandatory stretch after an hour nonstop, and after 1 am it tells you to go to bed. Seven quiet minutes and it falls asleep on the keyboard; come back and it swears it was compiling. It only ever knows *that* you typed, never *what*.
 
 **The plan for the real app:** while you're in a terminal, an AI writes PiaPia's lines and moods on the spot, based on what it actually sees (commands, errors, prompts). Everywhere else on the desktop it sticks to its own hand-written lines. An instant hand-written reaction plays first, the AI line follows, and if the AI is slow or offline, the hand-written lines carry on alone. It's strictly opt-in: secret-looking commands (tokens, passwords, `export SECRET=...`, `.env`) are never sent, everything sent is logged locally, and there's a pause hotkey.
 
@@ -205,7 +205,7 @@ Yes, there's an eye roll. Yes, it has white eye-whites now. The first version ha
 - [ ] KDE / Sway / Hyprland window bridges
 - [ ] the AI brain for terminal mode
 - [ ] water reminder: every 45 min, 9am to 11pm, goal 8 glasses. delivered with puppy eyes.
-- [x] part 3: the diaper, sideways walks (droopy when sad, swaying with its eyes closed after a pat), work mode, climbing onto windows, standing on auto-hiding taskbars, battery panic, a hello wave
+- [x] part 3: the diaper, sideways walks (droopy when sad, swaying with its eyes closed after a pat), work mode, climbing and hopping between windows, standing on auto-hiding taskbars, battery panic, a hello wave
 - [ ] a tiny water bottle
 - [ ] seasons: snowfall that piles up on idle windows and can be swept off with the cursor
 - [ ] seasonal wardrobe for every character: winter shawls, scarves, and whatever summer calls for

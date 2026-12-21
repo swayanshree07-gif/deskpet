@@ -69,8 +69,10 @@ var tw_c := 0.0
 var tw_a := 0.0
 var pirouette := 0.0       # ballet spin angle
 
-# working mode (you're in the terminal): typing 3 min -> thinking 3 min -> nodding 3 min -> typing...
-const WORK_PHASE := 180.0          # seconds per phase
+# working mode (you're in the terminal): typing 3 min -> thinking 1 min -> nodding 1 min -> typing...
+const WORK_TYPE := 180.0
+const WORK_THINK := 60.0
+const WORK_NOD := 60.0
 const WORK_NAP_AFTER := 420.0      # no activity for 7 minutes -> falls asleep at the laptop
 const TEA_EVERY := 1500.0          # a bamboo-tea break every 25 minutes of work
 const STRETCH_AFTER := 3600.0      # an hour without a break -> stretch
@@ -92,6 +94,7 @@ const REACH := -46.0               # arm angle that puts its paws on the laptop 
 const THROW_CARRY := .72           # share of your hand's speed a throw gives it (it has some weight)
 const AIR_DRAG := .7               # sideways slow-down per second while thrown / dropped
 const CLIMB_MAX := 150.0           # the highest window top it can jump up onto (px above where it stands)
+const HOP_DROP := 420.0            # how far down another window can be for a hop across
 var circ_a := INF
 var circ_t := 0.0
 var circ_acc := 0.0
@@ -174,32 +177,49 @@ func _standable(w: Dictionary, x: float) -> bool:
 	return true
 
 
-## Walking along and a window's top is close enough to jump up onto: hop up and climb on.
-func _try_climb(dir: float) -> bool:
+## Walking along and another window is within a hop: up onto it, across a gap, or down to a lower one.
+func _hop_target(dir: float, reach: float) -> Dictionary:
 	for w in world.windows_top_first():
 		if w.id == win_id:
 			continue
 		var r: Rect2 = w.rect
 		var rise: float = position.y - r.position.y
-		if rise < 30 or rise > CLIMB_MAX:
+		if rise > CLIMB_MAX or rise < -HOP_DROP or (absf(rise) < 20 and on == "win" and _touching(r)):
 			continue
 		var edge: float = r.position.x if dir > 0 else r.end.x
 		var gap: float = (edge - position.x) * dir
-		if gap < W() * .15 or gap > W() * .9:
+		if gap < W() * .15 or gap > reach:
 			continue
-		var land_x: float = edge + dir * minf(W() * .5, r.size.x * .5)
-		if not _standable(w, land_x):
-			continue
-		var vy := sqrt(2 * GRAVITY * (rise + 40))             # top of the arc 40 px above the window top
-		var air := vy / GRAVITY + sqrt(2 * 40 / GRAVITY)
-		last_climb = t
-		_leave_ground()
-		jumping = true
-		vel = Vector2((land_x - position.x) / air, -vy)
-		say("climb", 1.4)
-		go("fall")
-		return true
-	return false
+		var land_x: float = edge + dir * minf(W() * .6, r.size.x * .5)
+		if _standable(w, land_x):
+			return {"w": w, "x": land_x, "rise": rise}
+	return {}
+
+
+## Same-height windows right next to each other: it just walks across.
+func _touching(r: Rect2) -> bool:
+	var p := platform()
+	return absf(r.position.x - p.y) < 12 or absf(r.end.x - p.x) < 12
+
+
+func _try_climb(dir: float) -> bool:
+	var h := _hop_target(dir, W() * 1.6)
+	if h.is_empty():
+		return false
+	var rise: float = h.rise
+	var up := maxf(rise, 0.0) + 40 + absf(float(h.x) - position.x) * .2   # a rounder arc for longer leaps
+	up = minf(up, position.y - H() - 24)                    # but its head stays under the top of the screen
+	if up < maxf(rise, 0.0) + 20:
+		return false
+	var vy := sqrt(2 * GRAVITY * up)
+	var air := vy / GRAVITY + sqrt(2 * (up - rise) / GRAVITY)
+	last_climb = t
+	_leave_ground()
+	jumping = true
+	vel = Vector2((float(h.x) - position.x) / air, -vy)
+	say("climb", 1.4)
+	go("fall")
+	return true
 
 
 func _leave_ground() -> void:
@@ -505,7 +525,8 @@ func _work(dt: float) -> void:
 	if hour >= 1 and hour < 5 and world.clock - last_nag > 1200:
 		last_nag = world.clock
 		say("sleepNag", 3.4, {"time": "%d:%02d" % [hour, Time.get_datetime_dict_from_system().minute]})
-	var ph := int(work_t / WORK_PHASE) % 3
+	var c := fmod(work_t, WORK_TYPE + WORK_THINK + WORK_NOD)
+	var ph := 0 if c < WORK_TYPE else (1 if c < WORK_TYPE + WORK_THINK else 2)
 	if ph == work_phase:
 		if ph == 2 and randf() < dt / 45.0: say("workNod", 1.8)
 		return
@@ -588,8 +609,17 @@ func dance(kind: String = "") -> void:
 
 func start_walk(x: float = NAN) -> void:
 	var p := platform()
+	var hop := {}
+	if is_nan(x) and randf() < .4:                          # sometimes: off to explore a neighbouring window
+		var d := 1.0 if randf() < .5 else -1.0
+		for k in 2:
+			hop = _hop_target(d, W() * 1.6 + absf((p.y if d > 0 else p.x) - position.x))
+			if not hop.is_empty(): break
+			d = -d
 	if not is_nan(x):
 		walk_target = x
+	elif not hop.is_empty():
+		walk_target = float(hop.x)
 	elif on == "win" and randf() < .45:
 		walk_target = p.x - 40 if randf() < .5 else p.y + 40      # wander towards an edge (and maybe slip off)
 	else:
@@ -1371,19 +1401,19 @@ func _pose(dt: float) -> void:
 		"work":
 			p.bob = 6; p.legL = [-8, -4, -12]; p.legR = [8, -4, 12]
 			match work_phase:
-				0:                                                  # typing: paws on the keys, tapping in turn
-					var k := int(t * 11) % 2
-					p.armL = REACH + (6 if k == 0 else 0); p.armR = -REACH - (0 if k == 0 else 6)
+				0:                                                  # typing behind the screen: paws hidden, arms bobbing in turn
+					var k := sin(t * 22)
+					p.armL = REACH + k * 7; p.armR = -REACH + k * 7
 					rig.props.type_lines.visible = fmod(t, .5) < .3
 					p.headY = sin(t * 2.2) * 1.5
 				1:                                                  # thinking: eyes drift up-right, little tilt
 					p.armR = -REACH
 					p.headR = -4 + sin(t * .7) * 2
 					rig.face.look = [10 + sin(t * .9) * 2, -10 + cos(t * .6) * 1.5]
-				2:                                                  # nodding: "mm... mm." every few seconds
-					var c := fmod(t, 4.0)
-					p.headY = 7 * maxf(0, sin(c * PI * 2.2)) if c < 1.0 else 0.0
-					p.headR = 2
+				2:                                                  # nodding: two slow "mm. mm." nods, a pause, again
+					var c := fmod(st, 3.0)
+					var n := pow(sin(c / 1.6 * PI * 2), 2) if c < 1.6 else 0.0
+					p.headY = 10 * n; p.bob = 6 + 2 * n; p.headR = 2 - 3 * n
 		"tea":
 			p.bob = 6; p.legL = [-8, -4, -12]; p.legR = [8, -4, 12]; p.headR = -4; p.armL = -10
 			rig.props.tea_steam.position = rig.prop_base.tea_steam + Vector2(0, -fmod(t * 10, 8))

@@ -31,6 +31,8 @@ func _init(panda: Node) -> void:
 	else:
 		var run := OS.get_environment("XDG_RUNTIME_DIR")
 		dir = run.path_join("piapia") if run != "" else "/tmp/piapia-" + OS.get_environment("USER")
+	if "--test" in " ".join(OS.get_cmdline_user_args()):
+		dir = dir.path_join("selftest")                # self-tests get their own inbox, away from a running PiaPia
 	DirAccess.make_dir_recursive_absolute(dir)       # the hooks only write while this folder exists
 
 

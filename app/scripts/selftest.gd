@@ -275,6 +275,29 @@ func _t_climb() -> void:
 		jumped = jumped or p.on == ""
 	expect(not jumped, "a window too high: doesn't try")
 	m.fake_windows = null
+	for case in [["higher", -60.0], ["same height", 0.0], ["lower", 160.0]]:
+		reset(200)
+		var ax: float = m.area.position.x + 120
+		var ay: float = m.area.position.y + 460
+		var a := {"id": 21, "x": ax, "y": ay, "w": 330, "h": 300, "focus": false, "term": true}
+		var b := {"id": 22, "x": ax + 330 + 90, "y": ay + float(case[1]), "w": 330, "h": 260, "focus": true, "term": true}
+		m.fake_windows = [a, b]
+		p.position = Vector2(ax - m.area.position.x + 150, ay - m.area.position.y)
+		p.on = "win"; p.win_id = 21; p.vel = Vector2.ZERO; p.jumping = false
+		p.last_climb = -1e9
+		p.go("idle")
+		await _wait(.6)
+		p.start_walk(b.x - m.area.position.x + 140)
+		var got := false
+		for i in 60:
+			await _wait(.1)
+			if p.on == "win" and p.win_id == 22:
+				got = true
+				break
+		expect(got, "terminal to terminal (%s, 90 px gap): hops across" % case[0])
+		if not got: note("hopfail_" + case[0])
+		if case[0] == "higher": await shot("climb_02_hop_across")
+	m.fake_windows = null
 
 
 func _t_taskbar() -> void:
@@ -328,18 +351,32 @@ func _t_work() -> void:
 		"bottom-right corner: gets out its laptop (x=%d of %d)" % [p.position.x, m.width()])
 	expect(p.work_phase == 0 and p.rig.arm_p[0].visible and p.rig.props.type_lines != null, "loop 1: typing")
 	await shot("work_01_typing")
-	p.work_t = p.WORK_PHASE - .2
+	p.work_t = p.WORK_TYPE - .2
 	await _wait(.5)
-	expect(p.work_phase == 1 and p.rig.props.think_bubble.visible and p.rig.props.arm_chin.visible, "loop 2 after 3 min: thinking, paw on chin")
+	expect(p.work_phase == 1 and p.rig.props.think_bubble.visible and p.rig.props.arm_chin.visible, "after 3 min typing: thinking, paw on chin")
 	await shot("work_02_thinking")
-	p.work_t = p.WORK_PHASE * 2 - .2
+	p.work_t = p.WORK_TYPE + p.WORK_THINK - .2
 	await _wait(.5)
-	expect(p.work_phase == 2 and p.rig.props.arms_folded.visible and p.rig.face.eyeL == "closed", "loop 3 after 6 min: nodding, eyes closed, arms folded")
+	expect(p.work_phase == 2 and p.rig.props.arms_folded.visible and p.rig.face.eyeL == "closed", "1 min later: nodding, eyes closed, arms folded")
+	var lo := 0.0
+	var hi := 0.0
+	var dips := 0
+	var was_down := false
+	var t0: float = m.clock
+	while m.clock - t0 < 3.0:
+		var y: float = p.rig.head_p.position.y - 290
+		lo = minf(lo, y); hi = maxf(hi, y)
+		if y > 7 and not was_down:
+			dips += 1
+			if dips == 1: await shot("work_03b_nod_down")
+		was_down = y > 7 if y > 7 or y < 2 else was_down
+		await _frames(1)
+	expect(hi - lo > 8 and dips == 2, "nods twice (mm. mm.), clearly: head dips %d px, %d nods in 3 s" % [hi - lo, dips])
 	await _wait(.6)
 	await shot("work_03_nodding")
-	p.work_t = p.WORK_PHASE * 3 - .2
+	p.work_t = p.WORK_TYPE + p.WORK_THINK + p.WORK_NOD - .2
 	await _wait(.5)
-	expect(p.work_phase == 0, "after 9 min: back to typing")
+	expect(p.work_phase == 0, "1 min later: back to typing")
 	var lonely0: float = p.mood.lonely
 	await _wait(1)
 	expect(p.mood.lonely <= lonely0, "working together doesn't make it lonely")
