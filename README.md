@@ -43,7 +43,7 @@ PiaPia is a desktop pet for Linux and Windows: 85% mischievous troublemaker, 15%
 | rub its head | gets patted (and sometimes blows you a kiss) |
 | circle the pointer round its belly | dances round and round, paws up |
 | click its feet | jumps |
-| click it five times | attitude. seven: a tantrum |
+| click it three times | attitude. seven: a tantrum |
 | press, drag, let go | gets picked up, carried, thrown (it's chubby, it has weight) |
 | swing it round and round | chakkar aana 😵‍💫 |
 | double-click, then move slowly | follows your pointer |
