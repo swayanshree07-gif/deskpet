@@ -67,6 +67,7 @@ var hover_t := 0.0
 var twirl_dir := 1.0
 var tw_c := 0.0
 var tw_a := 0.0
+var pirouette := 0.0       # ballet spin angle
 var circ_a := INF
 var circ_t := 0.0
 var circ_acc := 0.0
@@ -266,6 +267,11 @@ func _on_enter(s: String) -> void:
 			rig.set_face("giggle", {"fx": ["sparkle"]})
 			st_dur = 3.4
 			say("wheee~!", 1.5, {}, true)
+		"ballet":
+			rig.set_face("giggle", {"fx": ["sparkle"], "blush": 1})
+			st_dur = 2.8
+			pirouette = 0
+			say("*pirouette* ✦", 1.5, {}, true)
 		"flee":
 			rig.set_face("shocked", {"fx": ["sweat"]})
 			say("flee", 1.6)
@@ -358,7 +364,8 @@ func _next_behaviour(prev: String) -> void:
 	match mood.feeling:
 		"sad", "scared": w = [["idle", 40], ["eat", 25], ["sleep", 20], ["walk", 15]]
 		"grumpy": w = [["idle", 35], ["walk", 25], ["eat", 25], ["sleep", 15]]
-		_: w = [["walk", 30], ["eat", 28], ["idle", 26], ["sleep", 10], ["mischief", 5], ["royal", 1]]
+		"happy", "lovey": w = [["walk", 28], ["eat", 24], ["idle", 20], ["dance", 14], ["sleep", 8], ["mischief", 5], ["royal", 1]]
+		_: w = [["walk", 30], ["eat", 28], ["idle", 26], ["sleep", 10], ["dance", 4], ["mischief", 5], ["royal", 1]]
 	var total := 0.0
 	for x in w: total += x[1]
 	var r := randf() * total
@@ -366,8 +373,15 @@ func _next_behaviour(prev: String) -> void:
 		r -= x[1]
 		if r < 0:
 			if x[0] == "walk": start_walk()
+			elif x[0] == "dance": dance()
 			else: go(x[0])
 			return
+
+
+## Dance one of its two dances: round a little circle, or a pirouette on the spot.
+func dance(kind: String = "") -> void:
+	if kind == "": kind = "twirl" if randf() < .5 else "ballet"
+	go(kind)
 
 
 func start_walk(x: float = NAN) -> void:
@@ -483,7 +497,7 @@ func end_lead(why: String = "") -> void:
 ## Circling the pointer round its belly/legs: one full circle = a happy dance round and round.
 func _track_circle(p: Vector2) -> void:
 	var now: float = world.clock
-	if on == "" or state in ["held", "fall", "lead", "twirl", "chakkar"]:
+	if on == "" or state in ["held", "fall", "lead", "twirl", "ballet", "chakkar"]:
 		circ_a = INF
 		circ_acc = 0
 		return
@@ -509,7 +523,7 @@ func _track_circle(p: Vector2) -> void:
 		twirl_dir = signf(circ_acc)
 		circ_acc = 0
 		if state == "sleep": say("mmh?! ...was i dancing?", 2, {}, true)
-		go("twirl")
+		dance()
 
 
 func _start_hold(p: Vector2) -> void:
@@ -864,7 +878,7 @@ func _update_state(dt: float) -> void:
 				position.x += signf(dx) * minf(absf(dx) * 3, 170) * dt
 			if randf() < dt * .6: puff("text", position + Vector2(randf_range(-30, 30), -H() * .9), 1.3, ["♪", "♫"].pick_random(), 20)
 		"twirl":
-			var R := W() * .55
+			var R := W() * .3                                       # a small circle, close to where it stood
 			var p := platform()
 			if st < dt * 1.5:
 				tw_c = clampf(position.x, p.x + R + W() * .3, maxf(p.x + R + W() * .3, p.y - R - W() * .3))
@@ -887,6 +901,21 @@ func _update_state(dt: float) -> void:
 				var at := position + Vector2(randf_range(-W() * .45, W() * .45), -H() * randf_range(.3, .95))
 				if randf() < .5: puff("heart", at, 1.3, "", randf_range(12, 20))
 				else: puff("text", at, 1.3, ["♪", "♫", "✦"].pick_random(), 20)
+		"ballet":
+			var pr := clampf(st / st_dur, 0, 1)
+			var e := 2 * pr * pr if pr < .5 else 1 - pow(-2 * pr + 2, 2) / 2
+			pirouette = e * TAU * 3
+			if st > st_dur:
+				pirouette = 0
+				rig.set_face("proud")
+				notes()
+				say("twirlHappy")
+				mood.feel({"joy": .12})
+				go("land")
+				st_dur = 1.2
+				return
+			if randf() < dt * 6:
+				puff("text", position + Vector2(randf_range(-W() * .5, W() * .5), -H() * randf_range(.2, .9)), 1.2, ["✦", "♪", "♫"].pick_random(), 20)
 		"chakkar":
 			position.x += sin(st * 3.2) * 38 * dt
 			if st > st_dur:
@@ -1089,6 +1118,11 @@ func _pose(dt: float) -> void:
 			var hop := absf(sin(st * 9))
 			p.armL = 165 + sin(t * 8) * 14; p.armR = -165 + sin(t * 8) * 14; p.earL = 14; p.earR = -14; p.bob = -hop * 10
 			p.legL = [0, -hop * 10, -8]; p.legR = [0, -hop * 10, 8]
+		"ballet":
+			# up on one tiptoe, the other foot tucked, paws up over the head like a little ballerina
+			p.bob = -10; p.earL = 10; p.earR = -10
+			p.armL = 165 + sin(t * 6) * 6; p.armR = -165 - sin(t * 6) * 6
+			p.legL = [10, -26, -30]; p.legR = [-4, -6, 0]
 		"chakkar":
 			var a := t * 4.2
 			p.rock = sin(a) * 10; p.headR = sin(a + 1.4) * 12; p.headY = cos(a) * 5
@@ -1191,7 +1225,7 @@ func _pose(dt: float) -> void:
 	var ph2 := fmod(t, 3.0) / 3.0
 	rig.snot_r = (4.0 if ph2 < .45 else 4 + 13 * sin((ph2 - .45) / .55 * PI)) if state == "sleep" else 0.0
 	# paws up high while dancing (the arms are too short to clear the big head by rotation alone)
-	arms_up = lerpf(arms_up, 1.0 if state == "twirl" else 0.0, minf(1, dt * 12))
+	arms_up = lerpf(arms_up, 1.0 if state in ["twirl", "ballet"] else 0.0, minf(1, dt * 12))
 	p.armsUp = arms_up
 	# dancing round: far side = smaller, and it faces away for a moment
 	depth = 1.0
@@ -1199,6 +1233,10 @@ func _pose(dt: float) -> void:
 	if state == "twirl":
 		depth = 1 + .12 * cos(tw_a)
 		back = sin(tw_a) * twirl_dir > .55
+	var turn := 1.0                                                 # pirouette: squash sideways as it turns
+	if state == "ballet":
+		turn = maxf(.16, absf(cos(pirouette)))
+		back = cos(pirouette) < 0
 	rig.set_back(back)
 
 	rig.scale = Vector2(scale_k() * flip, scale_k())
@@ -1208,5 +1246,5 @@ func _pose(dt: float) -> void:
 		var c := Vector2(0, -H() * .45)
 		body.transform = Transform2D(deg_to_rad(rot), c) * Transform2D(0, -c)
 	else:
-		body.transform = Transform2D.IDENTITY.scaled(Vector2(depth, depth))
+		body.transform = Transform2D.IDENTITY.scaled(Vector2(depth * turn, depth))
 	rig.apply_pose(p, sq, on != "", dt)

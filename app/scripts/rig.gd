@@ -265,11 +265,12 @@ func _draw_face(dt: float) -> void:
 	snot.r = snot_r
 	snot.queue_redraw()
 	if back:
-		for n in front + eyes + [mouth_spr, blush_spr, glasses_spr, monocle_spr, snot, fx.sweat, fx.q, fx.sparkle]:
+		for n in front + eyes + [brows_spr, mouth_spr, blush_spr, glasses_spr, monocle_spr, snot, fx.sweat, fx.q, fx.sparkle]:
 			n.visible = false
 	else:
 		for n in front + eyes + [snot, blush_spr]:
 			n.visible = true
+		brows_spr.visible = face.brows != "none"
 
 
 # ---------------------------------------------------------------- hit area

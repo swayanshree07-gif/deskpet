@@ -14,7 +14,7 @@ func run(main: Node, name: String, shots: String) -> void:
 	dir = shots
 	DirAccess.make_dir_recursive_absolute(dir)
 	await _wait(.2)
-	var names := ["basic", "windows", "dance", "lead", "terminal", "mood"] if name == "all" else [name]
+	var names := ["basic", "windows", "dance", "ballet", "lead", "terminal", "mood"] if name == "all" else [name]
 	for n in names:
 		print("== ", n)
 		await call("_t_" + n)
@@ -200,15 +200,38 @@ func _t_dance() -> void:
 	for i in 60:                                          # circle round its belly
 		cursor(c + Vector2.from_angle(i * .2) * p.W() * .45)
 		await _frames(1)
-		if p.state == "twirl":
+		if p.state in ["twirl", "ballet"]:
 			break
-	expect(p.state == "twirl", "circling its belly makes it dance")
+	expect(p.state in ["twirl", "ballet"], "circling its belly makes it dance")
 	await _wait(.9)
 	await shot("dance_01")
 	await _wait(.6)
 	await shot("dance_02")
 	await _wait(2.4)
 	await shot("dance_03_end")
+
+
+func _t_ballet() -> void:
+	reset(500)
+	var x0: float = p.position.x
+	p.dance("twirl")
+	var far := 0.0
+	for i in 200:
+		await _frames(1)
+		far = maxf(far, absf(p.position.x - x0))
+	expect(far < p.W() * .5, "the circle dance stays close to where it stood (%d px)" % far)
+	reset(500)
+	p.dance("ballet")
+	var seen_back := false
+	for i in 40:
+		await _frames(2)
+		seen_back = seen_back or p.rig.back
+		if i == 6: await shot("ballet_01")
+		if i == 14: await shot("ballet_02")
+	expect(p.state == "ballet" and seen_back, "the pirouette spins on the spot, turning its back")
+	expect(absf(p.position.x - 500) < 2, "the pirouette doesn't move")
+	await _wait(2.5)
+	expect(p.state != "ballet", "the pirouette ends")
 
 
 func _t_lead() -> void:

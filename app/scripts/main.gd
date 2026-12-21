@@ -107,7 +107,7 @@ func _on_menu(id: int) -> void:
 		1:
 			if panda.on != "": panda.go("sleep")
 		2:
-			if panda.on != "": panda.go("twirl")
+			if panda.on != "": panda.dance()
 		3:
 			panda.mood.speed = "real" if panda.mood.speed == "demo" else "demo"
 			menu.set_item_checked(menu.get_item_index(3), panda.mood.speed == "demo")
