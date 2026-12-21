@@ -103,7 +103,10 @@ const BREAK_AFTER := 180.0         # 3 minutes without typing at the terminal = 
 var brk := ""                      # what it does on your break: "ponder" (think/nod) or "snack" (drink, then eat)
 var brk_t := 0.0
 var snacked := false
-var mode := "casual"               # "work": lives in the bottom-right corner, does everything there · "casual": roams
+var mode := "casual"               # "work": stays exactly where you put it, never walks off · "casual": roams
+var spot_x := -1.0                 # work mode: the spot on the floor you picked for it (-1 = none yet: bottom-right corner)
+var placed := false                # you've just put it down somewhere in work mode: wherever it lands is its spot
+var spot_saved := true
 var watching := false              # working, and your pointer came close: it stops to look at you               # already had its snack this pause
 var work_react_until := 0.0       # reacting to your terminal while working (face + line, laptop stays)
 var work_react_kind := ""
@@ -136,6 +139,8 @@ func setup(w: Node) -> void:
 	mood = Mood.new(self)
 	if not world.testing and FileAccess.file_exists("user://mode"):
 		mode = FileAccess.get_file_as_string("user://mode").strip_edges()
+	if not world.testing and FileAccess.file_exists("user://spot"):
+		spot_x = float(FileAccess.get_file_as_string("user://spot"))
 	if world.args.has("fast"):
 		mood.speed = "demo"
 	body = Node2D.new()
@@ -314,6 +319,9 @@ func _on_enter(s: String) -> void:
 			st_dur = 9e9 if menu_nap else 9
 		"work":
 			st_dur = 9e9
+			mood.lonely = 0                                     # working together: not lonely anymore
+			mood.stage = 0
+			if mood.phase == "missing": mood.phase = ""
 			work_phase = -1                                   # set up the phase's pose on the first frame
 			away_t = 0
 			rig.show_props(["laptop"])
@@ -553,7 +561,7 @@ func _next_behaviour(prev: String) -> void:
 
 ## You're working in a terminal (or Claude is working for you), and not gone quiet for 7 minutes.
 func _wants_work() -> bool:
-	return on != "" and mood.phase == "" and mood.stage == 0 and world.at_terminal()
+	return on != "" and not menu_nap and not mood.phase in ["joy", "snack", "cozy"] and world.at_terminal()   # you at the terminal always wins
 
 
 func _work(dt: float) -> void:
@@ -644,7 +652,7 @@ func work_spot() -> float:
 	return world.width() - W() * .62
 
 
-## Work mode: it stays in its corner.
+## Work mode: it stays exactly where you put it (you can still pick it up and move it).
 func pinned() -> bool:
 	return mode == "work"
 
@@ -654,19 +662,26 @@ func set_mode(m: String) -> void:
 	if not world.testing:
 		var f := FileAccess.open("user://mode", FileAccess.WRITE)
 		if f: f.store_string(m)
+	placed = false
 	if pinned() and state in ["idle", "walk", "mischief", "royal"]:
-		_go_home()
+		commuting = false
+		_go_home()                                              # off to its spot (the corner, unless you picked one)
 
 
-## Back to its corner (off a window first if it's on one).
+## Where it lives in work mode: the spot you picked, or the bottom-right corner.
+func home_x() -> float:
+	return clampf(spot_x, W() * .5, world.width() - W() * .5) if spot_x >= 0 else work_spot()
+
+
+## Off to its spot (off a window first if it's on one).
 func _go_home() -> void:
 	if on == "win":
 		var p := platform()
-		walk_target = p.y + 60 if work_spot() > position.x else p.x - 60
+		walk_target = p.y + 60 if home_x() > position.x else p.x - 60
 		commuting = true
 		go("walk")
-	elif absf(position.x - work_spot()) > 14:
-		walk_target = work_spot()
+	elif absf(position.x - home_x()) > 14:
+		walk_target = home_x()
 		commuting = true
 		go("walk")
 	else:
@@ -674,7 +689,9 @@ func _go_home() -> void:
 
 
 func _home_far() -> bool:
-	return on == "win" or absf(position.x - work_spot()) > 14
+	if placed and spot_x < 0:
+		return false                                            # you put it on a window: there it stays
+	return on == "win" or absf(position.x - home_x()) > 14
 
 
 ## Head to the work corner (hop off a window first), then open the laptop.
@@ -746,6 +763,10 @@ func _patrol() -> void:
 
 
 func go_work() -> void:
+	if pinned():
+		if _home_far(): _go_home()                              # first to its spot, then the laptop
+		else: go("work")                                        # work mode: gets its laptop out right here
+		return
 	if on == "win":
 		var p := platform()
 		start_walk(p.y + 60 if work_spot() > position.x else p.x - 60)    # walk off the edge, towards the corner
@@ -819,7 +840,7 @@ func _dance_next(was: String) -> bool:
 func start_walk(x: float = NAN) -> void:
 	if pinned() and not leading:
 		if _home_far(): _go_home()
-		else: go("idle")                                       # work mode: no wandering off
+		else: go("idle")                                        # work mode: no wandering off
 		return
 	var p := platform()
 	var hop := {}
@@ -993,6 +1014,9 @@ func _start_hold(p: Vector2) -> void:
 
 func _release(v: Vector2) -> void:
 	grab = Vector2.INF
+	if pinned():
+		placed = true                                           # you picked its spot
+		spot_saved = false
 	var spd := minf(v.length(), 3700)                      # how hard you threw it (decides how it reacts)
 	vel = (v * THROW_CARRY).limit_length(1900)              # it's a chubby panda: it doesn't fly as fast as your hand
 	swing = 0
@@ -1088,9 +1112,10 @@ func tick(dt: float) -> void:
 	work_check -= dt
 	if work_check < 0:
 		work_check = .25                                        # it notices fast: you can see it's following you
-		var calm := ["idle", "walk", "mischief", "royal", "eat", "yawn", "face", "kiss", "attention", "missing", "sad", "sulk"]
+		var calm := ["idle", "walk", "mischief", "royal", "eat", "yawn", "face", "attention", "missing", "sad", "sulk", "cry", "tantrum", "hmph"]
 		var napping := state == "sleep" and not menu_nap
-		if not commuting and _wants_work() and (state in calm or napping or (by_step != "" and state in ["tea", "eat", "attention"])):
+		var on_break := brk == "snack" and state in ["tea", "eat"]   # its own break: it finishes unless you start typing
+		if not commuting and not on_break and _wants_work() and (state in calm or napping or (by_step != "" and state in ["tea", "eat", "attention"])):
 			by_step = ""
 			go_work()
 		elif brk == "snack" and state in ["tea", "eat"] and world.idle_for() < 3 and world.at_terminal():
@@ -1101,6 +1126,12 @@ func tick(dt: float) -> void:
 		elif by_step == "" and state in ["idle", "walk", "mischief", "royal"] and not commuting and _wants_standby():
 			_standby_next()
 	_check_back(dt)
+	if placed and not spot_saved and on != "" and not state in ["held", "fall"]:
+		spot_saved = true
+		spot_x = position.x if on == "floor" else -1.0          # on a window: stays there now, but no saved floor spot
+		if not world.testing:
+			var f := FileAccess.open("user://spot", FileAccess.WRITE)
+			if f: f.store_string(str(spot_x))
 	if not greeted and on != "" and state == "idle" and not world.testing:
 		greeted = true
 		go("hello")
@@ -1486,11 +1517,13 @@ func _update_state(dt: float) -> void:
 					return
 				_end()
 		"attention":
+			walk_target = clampf(cur.x, W() * .5, world.width() - W() * .5)   # it follows your pointer around
 			var dir := signf(walk_target - position.x)
-			if absf(walk_target - position.x) > 60 and not pinned():
+			if absf(walk_target - position.x) > W() * .35:      # comes over to sit right under your pointer
 				flip = int(dir) if dir != 0 else flip
-				position.x += dir * 95 * dt
-			if st > st_dur: go("kiss")                          # puppy eyes didn't work? a kiss, then
+				position.x += dir * 230 * dt
+				st = minf(st, 1.0)                              # the begging starts once it's there
+			elif st > st_dur: go("kiss")                        # puppy eyes didn't work? a kiss, then
 
 		"tantrum":
 			if randf() < dt * 3: puff("text", position + Vector2(randf_range(-60, 60), -H() * randf_range(.6, .9)), 1.2, ["hmph!", "stomp!", "😤"].pick_random(), 16, Color("#E0506A"))
@@ -1529,7 +1562,7 @@ func _update_state(dt: float) -> void:
 			var dir := signf(walk_target - position.x)
 			if dir == 0: dir = 1
 			flip = int(dir)
-			position.x += dir * 105 * dt
+			if not pinned(): position.x += dir * 105 * dt
 			if absf(walk_target - position.x) < 6: walk_target = rnd_target()
 			if randf() < dt * 1.2:
 				var at := position + Vector2(randf_range(-40, 40), -H() * randf_range(.8, 1))

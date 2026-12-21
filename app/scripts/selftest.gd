@@ -14,7 +14,7 @@ func run(main: Node, name: String, shots: String) -> void:
 	dir = shots
 	DirAccess.make_dir_recursive_absolute(dir)
 	await _wait(.2)
-	var names := ["basic", "hello", "menu", "modes", "windows", "climb", "taskbar", "dance", "ballet", "walk", "work", "switch", "breaks", "standby", "kisses", "battery", "lead", "terminal", "mood"] if name == "all" else [name]
+	var names := ["basic", "hello", "menu", "modes", "casualwork", "windows", "climb", "taskbar", "dance", "ballet", "walk", "work", "switch", "breaks", "standby", "kisses", "battery", "lead", "terminal", "mood"] if name == "all" else [name]
 	for n in names:
 		print("== ", n)
 		await call("_t_" + n)
@@ -270,6 +270,11 @@ func _t_hello() -> void:
 
 func _t_menu() -> void:
 	reset(400)
+	var keys := {0: KEY_F, 1: KEY_N, 2: KEY_D, 4: KEY_W, 5: KEY_C, 3: KEY_P, 9: KEY_Q}
+	var ok := true
+	for id in keys:
+		ok = ok and m.menu.get_item_accelerator(m.menu.get_item_index(id)) == keys[id]
+	expect(ok, "menu shortcut keys: F feed, N nap, D dance, W work, C casual, P preview, Q quit")
 	m._on_menu(1)
 	await _wait(.4)
 	expect(p.state == "sleep" and m.menu.get_item_text(m.menu.get_item_index(1)) == "Wake up", "Nap time: asleep, option now says Wake up")
@@ -448,6 +453,11 @@ func _t_standby() -> void:
 	Engine.time_scale = 1.0
 	expect(hi - lo > m.width() - p.W() * 1.6 and p.state == "attention", "two laps all across the screen, then: notice me! (covered %d of %d px)" % [hi - lo, m.width()])
 	await shot("standby_02_attention")
+	cursor(Vector2(200, 300))
+	t0 = m.clock
+	while m.clock - t0 < 5 and absf(p.position.x - 200) > p.W() * .4:
+		await _frames(1)
+	expect(absf(p.position.x - 200) <= p.W() * .4 and p.state == "attention", "it comes over to sit right under your pointer")
 	await _until_state(["kiss"], 8)
 	expect(p.state == "kiss" and p.rig.face_name() == "kiss", "and blows you a kiss")
 	await _wait(.8)
@@ -459,46 +469,67 @@ func _t_standby() -> void:
 
 
 func _t_modes() -> void:
-	reset(250)
+	reset(300)
+	p.spot_x = -1
 	m._on_menu(4)
 	expect(p.mode == "work" and m.menu.is_item_checked(m.menu.get_item_index(4)), "Work mode picked in the menu")
 	var t0: float = m.clock
 	while m.clock - t0 < 12 and absf(p.position.x - p.work_spot()) > 14:
 		await _frames(1)
-	expect(absf(p.position.x - p.work_spot()) <= 14, "walks to its corner")
+	expect(absf(p.position.x - p.work_spot()) <= 14, "no spot picked yet: goes to the bottom-right corner")
 	Engine.time_scale = 4.0
 	var lo: float = p.position.x
 	var hi: float = p.position.x
 	t0 = m.clock
 	while m.clock - t0 < 60:
-		if p.on == "floor" and not p.state in ["fall", "land", "held"]:
-			lo = minf(lo, p.position.x); hi = maxf(hi, p.position.x)
+		if p.on == "floor": lo = minf(lo, p.position.x); hi = maxf(hi, p.position.x)
 		await _frames(1)
 	Engine.time_scale = 1.0
-	expect(hi - lo < 40, "a minute of panda life, all in the corner (moved %d px)" % [hi - lo])
+	expect(hi - lo < 30, "then a minute of panda life, all right there (moved %d px)" % [hi - lo])
 	p.dance_routine()
 	var kinds := {}
 	for i in 60:
 		await _wait(.1)
 		if p.state in ["twirl", "ballet"]: kinds[p.state] = true
 	expect(not kinds.has("twirl") and kinds.has("ballet"), "dances spin on the spot")
-	await shot("modes_01_work_corner")
-	p.position.x = 300
-	p.go("idle")
-	t0 = m.clock
-	while m.clock - t0 < 15 and absf(p.position.x - p.work_spot()) > 14:
-		await _frames(1)
-	expect(absf(p.position.x - p.work_spot()) <= 14, "put it somewhere else: it walks back to its corner")
-	m._on_menu(5)
-	expect(p.mode == "casual" and m.menu.is_item_checked(m.menu.get_item_index(5)), "Casual mode: roams again")
+	p.grab = Vector2(0, 0); p.go("held"); p._leave_ground()   # you pick it up...
+	p.position = Vector2(350, 200)
+	p._release(Vector2.ZERO)                                    # ...and drop it over here
+	await _until_state(["land", "idle"], 3)
+	await _wait(1)
+	var x1: float = p.position.x
+	expect(absf(p.spot_x - x1) < 2, "you put it down somewhere: that's its spot now")
+	m.fake_work = {"term": true, "idle": 0.0}
+	await _until_state(["work", "walk"], 3)
+	expect(p.state == "work" and absf(p.position.x - x1) < 14, "you start working: laptop out right at its spot")
+	m.fake_work = null
 	Engine.time_scale = 4.0
 	t0 = m.clock
 	lo = p.position.x; hi = p.position.x
-	while m.clock - t0 < 90 and hi - lo < 100:
+	while m.clock - t0 < 40:
 		lo = minf(lo, p.position.x); hi = maxf(hi, p.position.x)
 		await _frames(1)
 	Engine.time_scale = 1.0
-	expect(hi - lo >= 100, "and it wanders off (moved %d px)" % [hi - lo])
+	expect(hi - lo < 30, "and it stays there")
+	await shot("modes_01_work_spot")
+	m._on_menu(5)
+	expect(p.mode == "casual" and m.menu.is_item_checked(m.menu.get_item_index(5)), "Casual mode: roams again")
+	p.go("idle")
+	p.start_walk(x1 - 200)
+	await _wait(3)
+	expect(absf(p.position.x - x1) > 60, "and it walks about")
+	p.spot_x = -1
+
+
+func _t_casualwork() -> void:
+	reset(300)
+	p.mode = "casual"
+	p.mood.lonely = 400                                          # it's been lonely for a while...
+	await _wait(1.5)
+	m.fake_work = {"term": true, "idle": 0.0}
+	await _until_state(["work"], 10)
+	expect(p.state == "work" and p.mood.stage == 0, "casual mode, lonely, you start working: it still sits down to work with you")
+	m.fake_work = null
 
 
 func _t_climb() -> void:
