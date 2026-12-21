@@ -10,7 +10,7 @@ var world: Node                    # main.gd
 var rig: Node2D
 var body: Node2D                   # carries tumble / swing / dance-depth transforms
 var mood: RefCounted
-var size_px := 210.0
+var size_px := 170.0               # how big PiaPia is on screen (px wide)
 var auto := true
 
 # ---- physics (same names as the prototype's P)
@@ -560,7 +560,7 @@ func _work(dt: float) -> void:
 	var idle: float = world.idle_for()
 	if not world.at_terminal():
 		away_t += dt
-		if away_t > 8:                                          # you left the terminal: back to panda things
+		if away_t > 1.0:                                        # you left the terminal: back to panda things, right away
 			_end()
 			return
 	else:
@@ -914,7 +914,7 @@ func pointer_move(p: Vector2, pressed: bool, v: Vector2) -> void:
 		rub_last = p
 	else:
 		rub_last = Vector2.INF
-	if rub > 420 and not state in ["pet", "held", "fall", "lead"]:
+	if rub > 420 * W() / 210 and not state in ["pet", "held", "fall", "lead"]:   # a pat: rub its head (scaled to its size)
 		rub = 0
 		pet_continuing = t - last_pet_end < 3
 		if not mood.attend():
@@ -1062,7 +1062,7 @@ func _click(p: Vector2) -> void:
 func tick(dt: float) -> void:
 	t += dt
 	st += dt
-	rub = maxf(0, rub - dt * 180)
+	rub = maxf(0, rub - dt * 180 * W() / 210)          # rubbing fades if you stop (scaled to its size)
 	jitter = maxf(0, jitter - dt * 2.5)
 	shake_cool -= dt
 	if jump_timer > 0:
@@ -1087,8 +1087,10 @@ func tick(dt: float) -> void:
 		leading = false
 	work_check -= dt
 	if work_check < 0:
-		work_check = 1
-		if not commuting and _wants_work() and (state in ["idle", "walk", "mischief", "royal"] or (by_step != "" and state in ["tea", "eat", "attention"])):
+		work_check = .25                                        # it notices fast: you can see it's following you
+		var calm := ["idle", "walk", "mischief", "royal", "eat", "yawn", "face", "kiss", "attention", "missing", "sad", "sulk"]
+		var napping := state == "sleep" and not menu_nap
+		if not commuting and _wants_work() and (state in calm or napping or (by_step != "" and state in ["tea", "eat", "attention"])):
 			by_step = ""
 			go_work()
 		elif brk == "snack" and state in ["tea", "eat"] and world.idle_for() < 3 and world.at_terminal():
@@ -1309,7 +1311,7 @@ func _update_state(dt: float) -> void:
 			var dir := signf(walk_target - position.x)
 			if dir == 0: dir = 1
 			flip = int(dir)
-			position.x += (115.0 if commuting else {"sad": 42.0, "happy": 95.0}.get(walk_kind(), 72.0)) * dir * dt
+			position.x += (260.0 if commuting else {"sad": 42.0, "happy": 95.0}.get(walk_kind(), 72.0)) * dir * dt   # off to work: it scurries
 			if randf() < dt * .9: puff("text", position + Vector2(-dir * W() * .5, -4), 1.1, "pia", 13, Color("#B79FC9"))
 			var p := platform()
 			if on == "win" and (position.x < p.x + 8 or position.x > p.y - 8):

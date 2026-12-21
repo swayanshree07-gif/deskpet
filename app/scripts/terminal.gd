@@ -21,6 +21,7 @@ var complaints := 0
 var _poll := 0.0
 var _re := {}
 var last_event := -1e9             # world clock of the last terminal / Claude event
+var busy_sessions := {}            # Claude Code sessions working right now (session id -> since)
 var claude_busy_since := -1.0      # Claude Code is working (prompt sent, no answer yet); -1 = idle
 
 
@@ -172,16 +173,20 @@ func outcome(c: String, exit: int) -> void:
 
 ## Claude Code is working on something you asked (an hour at most, in case a Stop hook got lost).
 func claude_busy() -> bool:
-	return claude_busy_since >= 0 and p.world.clock - claude_busy_since < 3600
+	for sid in busy_sessions.keys():
+		if p.world.clock - float(busy_sessions[sid]) >= 3600:
+			busy_sessions.erase(sid)                            # a session that never said it was done
+	return not busy_sessions.is_empty() or (claude_busy_since >= 0 and p.world.clock - claude_busy_since < 3600)
 
 
 ## Claude Code hooks: prompt sent, answer done, a tool failed.
 func claude(ev: String, d: Dictionary) -> void:
 	match ev:
 		"prompt":
-			claude_busy_since = p.world.clock
+			busy_sessions[str(d.get("session_id", "?"))] = p.world.clock   # every Claude session, in any terminal
 			prompt(str(d.get("prompt", "")))
 		"done":
+			busy_sessions.erase(str(d.get("session_id", "?")))
 			claude_busy_since = -1
 			if p.state != "sleep": p.react("face", "robotDone", {"face": "proud" if p.state == "work" else "giggle"})
 		"toolfail": p.react("laugh", "robotFailed")

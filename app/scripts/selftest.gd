@@ -14,7 +14,7 @@ func run(main: Node, name: String, shots: String) -> void:
 	dir = shots
 	DirAccess.make_dir_recursive_absolute(dir)
 	await _wait(.2)
-	var names := ["basic", "hello", "menu", "modes", "windows", "climb", "taskbar", "dance", "ballet", "walk", "work", "breaks", "standby", "kisses", "battery", "lead", "terminal", "mood"] if name == "all" else [name]
+	var names := ["basic", "hello", "menu", "modes", "windows", "climb", "taskbar", "dance", "ballet", "walk", "work", "switch", "breaks", "standby", "kisses", "battery", "lead", "terminal", "mood"] if name == "all" else [name]
 	for n in names:
 		print("== ", n)
 		await call("_t_" + n)
@@ -58,6 +58,7 @@ func reset(x: float) -> void:
 	m.fake_bars = null
 	m.bar_raise = 0
 	m.terminal.claude_busy_since = -1
+	m.terminal.busy_sessions.clear()
 	m.fake_work = null
 	p.mode = "casual"; p.kiss_next = false; p.term_away = 0; p.was_idle = false
 	p.brk = ""; p.snacked = false; p.by_step = ""; p.by_left = 0; p.commuting = false; p.dance_left = 0
@@ -77,6 +78,11 @@ func reset(x: float) -> void:
 	p.st_dur = 99
 
 
+## A spot on the panda, given as it was at its original 210 px size (scaled to its size now).
+func at(dx: float, dy: float) -> Vector2:
+	return p.position + Vector2(dx, dy) * (p.W() / 210.0)
+
+
 func cursor(at: Vector2) -> void:
 	m.cur = at
 
@@ -87,26 +93,26 @@ func _t_basic() -> void:
 	await _wait(1.8)
 	await shot("basic_01_landed")
 	reset(450)
-	cursor(p.position + Vector2(0, -120))
+	cursor(at(0, -120))
 	p.pointer_down(m.cur)
 	p.pointer_up(m.cur, Vector2.ZERO)
 	await _wait(.4)
 	await shot("basic_02_boop")
 	reset(450)
 	for i in 90:
-		cursor(p.position + Vector2(cos(i * .5) * 40, -170 + sin(i * .5) * 20))
+		cursor(at(cos(i * .5) * 40, -170 + sin(i * .5) * 20))
 		await _frames(1)
 	expect(p.state == "pet", "rubbing its head pats it")
 	await shot("basic_03_pet")
 	reset(450)
-	cursor(p.position + Vector2(0, -10))
+	cursor(at(0, -10))
 	p.pointer_down(m.cur)
 	p.pointer_up(m.cur, Vector2.ZERO)
 	await _wait(.5)
 	expect(p.state == "jump" or p.state == "fall", "clicking its feet makes it jump")
 	await _wait(1.5)
 	reset(450)
-	cursor(p.position + Vector2(0, -100))
+	cursor(at(0, -100))
 	m.pressed = true
 	p.pointer_down(m.cur)
 	for i in 10:
@@ -192,7 +198,7 @@ func _t_windows() -> void:
 	m.fake_windows = [w]
 	reset(100)
 	m.fake_windows = [w]
-	cursor(p.position + Vector2(0, -100))
+	cursor(at(0, -100))
 	m.pressed = true
 	p.pointer_down(m.cur)
 	var target := Vector2(w.x - m.area.position.x + 150, w.y - m.area.position.y + 20) + Vector2(0, -100)
@@ -296,6 +302,42 @@ func _t_menu() -> void:
 		if p.state in ["twirl", "ballet"] and (seen.is_empty() or seen[-1] != p.state):
 			seen.append(p.state)
 	expect(seen.size() >= 4 and seen.has("twirl") and seen.has("ballet"), "Dance!: a routine, both twirls taking turns (%s)" % " > ".join(seen))
+
+
+func _ev(line: String) -> void:
+	var f := FileAccess.open(m.terminal.dir.path_join("events.jsonl"), FileAccess.READ_WRITE if FileAccess.file_exists(m.terminal.dir.path_join("events.jsonl")) else FileAccess.WRITE)
+	f.seek_end()
+	f.store_line(line)
+	f.close()
+
+
+func _t_switch() -> void:
+	reset(250)
+	p.go("eat")
+	await _wait(.3)
+	m.fake_work = {"term": true, "idle": 0.0}
+	var t0: float = m.clock
+	await _until_state(["walk", "work"], 2)
+	var took: float = m.clock - t0
+	expect(p.state in ["walk", "work"] and took < .7, "you start working: it drops its bamboo at once (%.2f s)" % took)
+	await _until_state(["work"], 6)
+	took = m.clock - t0
+	expect(p.state == "work" and took < 4.5, "scurries to its laptop (%.1f s across the screen)" % took)
+	m.fake_work.term = false
+	t0 = m.clock
+	while m.clock - t0 < 3 and p.state == "work":
+		await _frames(1)
+	expect(p.state != "work" and m.clock - t0 < 1.7, "you leave the terminal: it stops working right away (%.2f s)" % [m.clock - t0])
+	m.fake_work = null
+	_ev('{"k":"claude","e":"prompt","d":{"session_id":"a"}}')
+	_ev('{"k":"claude","e":"prompt","d":{"session_id":"b"}}')
+	await _wait(.6)
+	_ev('{"k":"claude","e":"done","d":{"session_id":"a"}}')
+	await _wait(.6)
+	expect(m.terminal.claude_busy(), "two Claude sessions, one finishes: Claude still counts as working")
+	_ev('{"k":"claude","e":"done","d":{"session_id":"b"}}')
+	await _wait(.6)
+	expect(not m.terminal.claude_busy(), "both finish: Claude's done")
 
 
 func _t_breaks() -> void:
@@ -559,7 +601,7 @@ func _t_work() -> void:
 		"bottom-right corner: gets out its laptop (x=%d of %d)" % [p.position.x, m.width()])
 	await _wait(.3)
 	expect(p.work_phase == 0 and p.rig.arm_p[0].visible and p.rig.face_name() == "debugging", "loop 1: typing")
-	cursor(p.position + Vector2(-120, -150))
+	cursor(at(-120, -150))
 	await _wait(.4)
 	var r0: float = p.rig.arm_p[0].rotation
 	await _wait(.2)
@@ -671,7 +713,7 @@ func _t_battery() -> void:
 
 func _t_lead() -> void:
 	reset(300)
-	cursor(p.position + Vector2(0, -120))
+	cursor(at(0, -120))
 	p.double_click()
 	expect(p.state == "lead", "double-click starts follow mode")
 	var x0: float = p.position.x
@@ -738,7 +780,7 @@ func _t_mood() -> void:
 		await _frames(1)
 	expect(p.mood.phase == "missing", "ignored long enough: cries itself to sleep, wakes up missing you")
 	for i in 200:                                         # pat it (it's sitting, so its head is lower)
-		cursor(p.position + Vector2(cos(i * .5) * 40, -140 + sin(i * .5) * 14))
+		cursor(at(cos(i * .5) * 40, -140 + sin(i * .5) * 14))
 		await _frames(1)
 		if p.state == "reunion":
 			break
