@@ -67,6 +67,10 @@ func _style(bg: Color) -> StyleBoxFlat:
 
 
 ## Say a line (a key from lines.json, or literal text). Returns false if it had to stay quiet (speech gap).
+func has(key: String) -> bool:
+	return lines.has(key)
+
+
 func say(key: String, secs: float = 2.6, vars: Dictionary = {}, force: Variant = null) -> bool:
 	var instant: bool = force if force != null else INSTANT.has(key)
 	if not instant and clock - last_speech < GAP:

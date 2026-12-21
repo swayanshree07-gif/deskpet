@@ -162,7 +162,10 @@ func head_top() -> Vector2:
 
 
 func say(key: String, secs: float = 2.6, vars: Dictionary = {}, force: Variant = null) -> bool:
-	return world.speech.say(key, secs, vars, force)
+	var ok: bool = world.speech.say(key, secs, vars, force)
+	if ok and world.args.has("saylog"):
+		print("SAY|%s|%s|%s|%s" % [key, state, rig.face_name(), mood.feeling])
+	return ok
 
 
 func puff(kind: String, at: Vector2, life: float = 1.5, text: String = "", size: float = 18, color: Color = Color("#8E7CC3")) -> void:
@@ -725,14 +728,14 @@ func battery(b: Dictionary) -> void:
 	rig.props.battery_low.visible = low and state != "charged" and fmod(t, 1.0) < .6
 	if b.plugged and not bat_plugged and on != "" and not state in ["held", "fall", "sleep"]:
 		bat_low_said = 101
-		say("charged", 2.6, {}, true)
 		go("charged")
+		say("charged", 2.6, {}, true)
 	bat_plugged = b.plugged
 	if low and pct <= bat_low_said - 10 or (low and bat_low_said > 20):
 		bat_low_said = pct
 		if on != "" and not state in ["held", "fall"]:
-			say("lowBattery", 3, {"pct": pct}, true)
 			go("lowbat")
+			say("lowBattery", 3, {"pct": pct}, true)
 
 
 ## Dance one of its two dances: round a little circle, or a pirouette on the spot.
@@ -1492,7 +1495,8 @@ func _update_state(dt: float) -> void:
 				sq = -.15
 			if st > st_dur: _end()
 		"idle":
-			if randf() < dt * .05: say("idle", 2.6)
+			if randf() < dt * .05:
+				say("idle_" + mood.feeling if world.speech.has("idle_" + mood.feeling) else "idle", 2.6)   # chatter that fits its mood
 			if st > st_dur: _end()
 		_:
 			if st_dur > 0 and st > st_dur: _end()
