@@ -28,6 +28,7 @@ var style_think: StyleBoxFlat
 
 func _ready() -> void:
 	lines = JSON.parse_string(FileAccess.get_file_as_string("res://data/lines.json"))
+	lines.merge(JSON.parse_string(FileAccess.get_file_as_string("res://data/lines_extra.json")), true)   # app-only lines
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	font = SystemFont.new()
 	font.font_names = PackedStringArray(["Nunito", "Ubuntu", "Noto Sans", "DejaVu Sans", "sans-serif"])

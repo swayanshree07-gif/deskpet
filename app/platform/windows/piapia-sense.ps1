@@ -22,6 +22,12 @@ public static class PiaPiaSense {
     [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
     [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint cmd);
     [DllImport("user32.dll")] static extern bool GetCursorPos(out POINT p);
+    [DllImport("user32.dll")] static extern bool GetLastInputInfo(ref LASTINPUTINFO i);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string cls, string title);
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
+    [DllImport("kernel32.dll")] static extern bool GetSystemPowerStatus(out POWERSTATUS s);
+    struct LASTINPUTINFO { public uint cbSize; public uint dwTime; }
+    struct POWERSTATUS { public byte ACLineStatus, BatteryFlag, BatteryLifePercent, SystemStatusFlag; public int BatteryLifeTime, BatteryFullLifeTime; }
     [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
     [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out RECT r, int s);
     [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int s);
@@ -96,7 +102,23 @@ public static class PiaPiaSense {
         }, IntPtr.Zero);
         list.Reverse();                                                    // bottom -> top, like the GNOME bridge
         POINT p; GetCursorPos(out p);
-        return "{\"pointer\":[" + p.X + "," + p.Y + "],\"windows\":[" + String.Join(",", list) + "]}";
+        // whole seconds since the last key press or mouse move (never what was typed), and the battery
+        var li = new LASTINPUTINFO(); li.cbSize = 8;
+        long idle = GetLastInputInfo(ref li) ? (long)(((uint)Environment.TickCount - li.dwTime) / 1000) : -1L;
+        POWERSTATUS ps; string bat = "null";
+        if (GetSystemPowerStatus(out ps) && ps.BatteryLifePercent <= 100 && (ps.BatteryFlag & 128) == 0)
+            bat = "[" + ps.BatteryLifePercent + "," + (ps.ACLineStatus == 1 ? "true" : "false") + "]";
+        // taskbars where they are right now (an auto-hidden one sits almost entirely off screen)
+        var bars = new List<string>();
+        foreach (var cls in new[] { "Shell_TrayWnd", "Shell_SecondaryTrayWnd" }) {
+            IntPtr tb = IntPtr.Zero;
+            while ((tb = FindWindowEx(IntPtr.Zero, tb, cls, null)) != IntPtr.Zero) {
+                RECT tr;
+                if (IsWindowVisible(tb) && GetWindowRect(tb, out tr))
+                    bars.Add("[" + tr.L + "," + tr.T + "," + (tr.R - tr.L) + "," + (tr.B - tr.T) + "]");
+            }
+        }
+        return "{\"pointer\":[" + p.X + "," + p.Y + "],\"idle\":" + idle + ",\"bat\":" + bat + ",\"bars\":[" + String.Join(",", bars) + "],\"windows\":[" + String.Join(",", list) + "]}";
     }
 }
 "@

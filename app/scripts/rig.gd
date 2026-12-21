@@ -4,11 +4,13 @@ extends Node2D
 ## (viewBox 0 0 400 420, feet at y = 400), so poses and numbers port over 1:1.
 
 const RIG_DIR := "res://art/rig/"
+const EXTRA_DIR := "res://art/extras/"   # diaper, side view, work props (tools/rig/export_extras.mjs)
 const INK := Color("#2E2B33")
 const LASH := Color("#17121A")
 
 var face_data: Dictionary          # expressions, brows, mouths (app/data/face.json)
 var rig: Dictionary                # sprite name -> top-left in SVG units
+var extra: Dictionary              # same, for the extra sprites
 var tex := {}
 var px_scale := 2.0                # sprites are rendered at 2x
 
@@ -36,6 +38,15 @@ var snot: Node2D
 var front := []                   # face bits hidden when it turns its back (dancing round)
 var back := false
 
+# extras: props (laptop, tea, battery...) and the side view used for walking
+var props := {}                    # name -> Sprite2D
+var prop_base := {}                # name -> resting position
+var side_p: Node2D                 # side-view root pivot
+var side := {}                     # pivots and swappable sprites of the side view
+var side_on := false
+var side_blink := 0.0
+var side_blink_in := 2.0
+
 # the current expression (same fields as the prototype's setFace)
 var face := {}
 var blink_in := 2.0
@@ -50,6 +61,7 @@ func _ready() -> void:
 	var r: Dictionary = _json(RIG_DIR + "rig.json")
 	rig = r.parts
 	px_scale = r.scale
+	extra = _json(EXTRA_DIR + "rig.json").parts
 	_build()
 	set_face("neutral")
 
@@ -60,7 +72,7 @@ func _json(path: String) -> Variant:
 
 func _tex(n: String) -> Texture2D:
 	if not tex.has(n):
-		tex[n] = load(RIG_DIR + n + ".png")
+		tex[n] = load((RIG_DIR if rig.has(n) else EXTRA_DIR) + n + ".png")
 	return tex[n]
 
 
@@ -71,18 +83,23 @@ func _sprite(parent: Node, n: String) -> Sprite2D:
 	s.centered = false
 	s.texture = _tex(n)
 	s.scale = Vector2.ONE / px_scale
-	s.position = Vector2(rig[n][0], rig[n][1])
+	s.position = _pos(n)
 	parent.add_child(s)
 	return s
 
 
+func _pos(n: String) -> Vector2:
+	var a: Array = rig[n] if rig.has(n) else extra[n]
+	return Vector2(a[0], a[1])
+
+
 func _swap(s: Sprite2D, n: String) -> void:
-	if n == "" or not rig.has(n):
+	if n == "" or not (rig.has(n) or extra.has(n)):
 		s.visible = false
 		return
 	s.visible = true
 	s.texture = _tex(n)
-	s.position = Vector2(rig[n][0], rig[n][1])
+	s.position = _pos(n)
 
 
 ## Pivot node at (x, y) with a content node offset back, so rotating the pivot rotates about (x, y),
@@ -108,10 +125,14 @@ func _build() -> void:
 	root_p = rp[0]
 	var root_c: Node2D = rp[1]
 	_sprite(root_c, "body")
+	_sprite(root_c, "diaper")
 	for side in ["L", "R"]:
 		var lp := _pivot(root_c, 160.0 if side == "L" else 240.0, 380)
 		_sprite(lp[1], "leg" + side)
 		leg_p.append(lp[0])
+	var behind_head := Node2D.new()                 # stretched-up arms go behind the big head
+	root_c.add_child(behind_head)
+	_prop(behind_head, "arms_stretch")
 	var hp := _pivot(root_c, 200, 290)
 	head_p = hp[0]
 	head_c = hp[1]
@@ -141,15 +162,111 @@ func _build() -> void:
 	front.append(_sprite(root_c, "tie"))
 	bamboo_spr = _sprite(root_c, "bamboo")
 	bamboo_spr.region_enabled = true
+	_prop(root_c, "laptop")                          # behind the arms: the paws rest on it
 	for side in ["L", "R"]:
 		var ap := _pivot(root_c, 144.0 if side == "L" else 256.0, 296)
 		_sprite(ap[1], "arm" + side)
 		arm_p.append(ap[0])
+	for n in ["type_lines", "arm_chin", "arms_folded", "arm_tea", "tea_steam", "think_bubble", "stretch_lines"]:
+		_prop(root_c, n)
 	for i in 3:
 		var s := _sprite(root_c, "star")
 		stars.append(s)
+	_prop(svg, "battery_low")
+	_prop(svg, "battery_charge")
+	_build_side()
 	set_bamboo(-1)
 	show_stars(false)
+
+
+func _prop(parent: Node, n: String) -> void:
+	props[n] = _sprite(parent, n)
+	prop_base[n] = props[n].position
+	props[n].visible = false
+
+
+## The side view (it turns sideways to walk). Drawn facing right; the panda's flip mirrors it.
+func _build_side() -> void:
+	var sp := _pivot(svg, 198, 400)
+	side_p = sp[0]
+	var c: Node2D = sp[1]
+	for k in [["legFar", 166, 358], ["armFar", 230, 292]]:
+		var pv := _pivot(c, k[1], k[2])
+		_sprite(pv[1], "side_" + k[0])
+		side[k[0]] = pv[0]
+	_sprite(c, "side_body")
+	for k in [["legNear", 220, 360], ["armNear", 248, 290]]:
+		var pv := _pivot(c, k[1], k[2])
+		_sprite(pv[1], "side_" + k[0])
+		side[k[0]] = pv[0]
+	var hp := _pivot(c, 236, 262)
+	side.head = hp[0]
+	var h: Node2D = hp[1]
+	_sprite(h, "side_head")
+	side.eye = _sprite(h, "side_eye_open")
+	side.brow = _sprite(h, "side_brow_neutral")
+	_sprite(h, "side_muzzle")
+	side.mouth = _sprite(h, "side_mouth_smile")
+	side.blush = _sprite(h, "side_blush")
+	side.blush_lines = _sprite(h, "side_blush_lines")
+	side.tear = _sprite(h, "side_tear")
+	side.gloom = _sprite(h, "side_gloom")
+	_sprite(c, "side_tie")
+	side_p.visible = false
+
+
+func show_props(names: Array) -> void:
+	for k in props:
+		props[k].visible = names.has(k)
+		props[k].position = prop_base[k]
+
+
+func show_arms(on: bool) -> void:
+	for a in arm_p:
+		a.visible = on
+
+
+func set_side(on: bool) -> void:
+	side_on = on
+	side_p.visible = on
+	root_p.visible = not on
+
+
+## One frame of the sideways walk. kind: "sad" (slow droopy waddle), "normal", "happy" (eyes closed, swaying).
+func apply_side(kind: String, time: float, dt: float) -> void:
+	var half: float = {"sad": .95, "happy": .42}.get(kind, .52)
+	var amp: float = {"sad": 11.0, "happy": 28.0}.get(kind, 22.0)
+	var s := sin(time * PI / half)
+	side.legNear.rotation_degrees = amp * s
+	side.legFar.rotation_degrees = -amp * s
+	side.armNear.rotation_degrees = -amp * s
+	side.armFar.rotation_degrees = amp * s
+	side_p.position = Vector2(198, 400 - absf(s) * (4.0 if kind == "sad" else 7.0))
+	side_p.rotation_degrees = {"sad": 0.0, "happy": 7.0 * s}.get(kind, 3.0 * s)
+	side.head.rotation_degrees = {"sad": 7.0, "happy": 6.0 * s}.get(kind, 2.0 * s)
+	side_blink_in -= dt
+	if side_blink_in < 0:
+		side_blink = .14
+		side_blink_in = randf_range(2.2, 5)
+	side_blink -= dt
+	match kind:
+		"sad":
+			_swap(side.eye, "side_eye_sad"); _swap(side.brow, "side_brow_sad"); _swap(side.mouth, "side_mouth_frown")
+			side.blush.modulate.a = .45
+			side.tear.visible = true
+			side.tear.position = _pos("side_tear") + Vector2(0, fmod(time * 14, 12))
+			side.tear.modulate.a = 1 - fmod(time * 14, 12) / 12
+		"happy":
+			_swap(side.eye, "side_eye_happy"); _swap(side.brow, "side_brow_happy"); _swap(side.mouth, "side_mouth_open")
+			side.blush.modulate.a = 1
+			side.tear.visible = false
+		_:
+			_swap(side.eye, "side_eye_closed" if side_blink > 0 else "side_eye_open"); _swap(side.brow, "side_brow_neutral")
+			_swap(side.mouth, "side_mouth_smile")
+			side.blush.modulate.a = .8
+			side.tear.visible = false
+	side.blush_lines.visible = kind == "happy"
+	side.gloom.visible = kind == "sad"
 
 
 # ---------------------------------------------------------------- face

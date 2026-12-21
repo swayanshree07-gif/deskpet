@@ -1,0 +1,141 @@
+{
+ "scale": 2.0,
+ "parts": {
+  "arm_chin": [
+   136.0,
+   250.0
+  ],
+  "arm_tea": [
+   213.5,
+   243.5
+  ],
+  "arms_folded": [
+   113.5,
+   276.5
+  ],
+  "arms_stretch": [
+   21.0,
+   166.5
+  ],
+  "battery_charge": [
+   296.5,
+   26.5
+  ],
+  "battery_low": [
+   296.5,
+   26.5
+  ],
+  "diaper": [
+   113.5,
+   342.5
+  ],
+  "laptop": [
+   117.0,
+   338.5
+  ],
+  "side_armFar": [
+   211.0,
+   289.0
+  ],
+  "side_armNear": [
+   229.0,
+   282.0
+  ],
+  "side_blush": [
+   271.0,
+   215.0
+  ],
+  "side_blush_lines": [
+   276.5,
+   219.5
+  ],
+  "side_body": [
+   93.0,
+   242.0
+  ],
+  "side_brow_happy": [
+   259.5,
+   121.5
+  ],
+  "side_brow_neutral": [
+   259.5,
+   126.0
+  ],
+  "side_brow_sad": [
+   255.5,
+   123.5
+  ],
+  "side_eye_closed": [
+   264.0,
+   174.0
+  ],
+  "side_eye_happy": [
+   263.5,
+   169.5
+  ],
+  "side_eye_open": [
+   265.0,
+   159.0
+  ],
+  "side_eye_sad": [
+   261.0,
+   158.5
+  ],
+  "side_gloom": [
+   202.5,
+   36.5
+  ],
+  "side_head": [
+   125.5,
+   51.0
+  ],
+  "side_legFar": [
+   135.0,
+   372.0
+  ],
+  "side_legNear": [
+   193.0,
+   374.0
+  ],
+  "side_mouth_frown": [
+   314.5,
+   228.5
+  ],
+  "side_mouth_open": [
+   309.0,
+   219.0
+  ],
+  "side_mouth_smile": [
+   312.5,
+   223.5
+  ],
+  "side_muzzle": [
+   286.0,
+   194.0
+  ],
+  "side_tear": [
+   292.0,
+   193.5
+  ],
+  "side_tie": [
+   251.5,
+   257.5
+  ],
+  "stretch_lines": [
+   36.5,
+   50.5
+  ],
+  "tea_steam": [
+   256.5,
+   224.5
+  ],
+  "think_bubble": [
+   308.5,
+   19.5
+  ],
+  "type_lines": [
+   91.0,
+   340.5
+  ]
+ }
+}

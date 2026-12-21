@@ -14,7 +14,7 @@ func run(main: Node, name: String, shots: String) -> void:
 	dir = shots
 	DirAccess.make_dir_recursive_absolute(dir)
 	await _wait(.2)
-	var names := ["basic", "windows", "dance", "ballet", "lead", "terminal", "mood"] if name == "all" else [name]
+	var names := ["basic", "hello", "windows", "climb", "taskbar", "dance", "ballet", "walk", "work", "battery", "lead", "terminal", "mood"] if name == "all" else [name]
 	for n in names:
 		print("== ", n)
 		await call("_t_" + n)
@@ -48,6 +48,12 @@ func expect(ok: bool, what: String) -> void:
 ## Put it down standing on the floor at x, calm.
 func reset(x: float) -> void:
 	m.fake_windows = null
+	m.fake_bars = null
+	m.bar_raise = 0
+	m.terminal.claude_busy_since = -1
+	m.fake_work = null
+	m.fake_battery = null
+	p.mood.feeling = "happy"
 	p.position = Vector2(x, m.floor_y())
 	p.on = "floor"
 	p.win_id = -1
@@ -232,6 +238,153 @@ func _t_ballet() -> void:
 	expect(absf(p.position.x - 500) < 2, "the pirouette doesn't move")
 	await _wait(2.5)
 	expect(p.state != "ballet", "the pirouette ends")
+
+
+func _t_hello() -> void:
+	reset(400)
+	p.go("hello")
+	await _wait(.5)
+	expect(p.state == "hello" and p.rig.face_name() == "wink", "on opening: waves hi with a wink")
+	await shot("hello_01_wink")
+	await _wait(1.6)
+	await shot("hello_02_wave")
+	await _wait(1.6)
+	expect(p.state != "hello", "then gets on with its day")
+
+
+func _t_climb() -> void:
+	reset(200)
+	var w := {"id": 9, "x": m.area.position.x + 420, "y": m.area.position.y + m.floor_y() - 110, "w": 360, "h": 116, "focus": false, "term": false}
+	m.fake_windows = [w]
+	p.start_walk(800)
+	var landed := false
+	for i in 80:
+		await _wait(.1)
+		if p.on == "win" and p.win_id == 9:
+			landed = true
+			break
+	expect(landed, "a window within jump height: hops up and climbs on")
+	await _wait(.3)
+	await shot("climb_01_on_top")
+	reset(200)
+	w.y = m.area.position.y + m.floor_y() - 300                       # too high to reach
+	p.start_walk(800)
+	var jumped := false
+	for i in 40:
+		await _wait(.1)
+		jumped = jumped or p.on == ""
+	expect(not jumped, "a window too high: doesn't try")
+	m.fake_windows = null
+
+
+func _t_taskbar() -> void:
+	reset(400)
+	await _frames(2)
+	var y0: float = p.position.y
+	m.fake_bars = [[m.area.position.x, m.area.position.y + m.area.size.y - 48, m.area.size.x, 48]]
+	await _wait(.4)
+	expect(absf(p.position.y - (y0 - 48)) < 2, "an auto-hiding taskbar slides up: it stands on it")
+	await shot("taskbar_01_up")
+	m.fake_bars = [[m.area.position.x, m.area.position.y + m.area.size.y - 2, m.area.size.x, 48]]
+	await _wait(.4)
+	expect(absf(p.position.y - y0) < 2, "the taskbar hides again: back down")
+	m.fake_bars = null
+
+
+func _t_walk() -> void:
+	reset(300)
+	p.start_walk(700)
+	await _frames(3)
+	expect(p.rig.side_on and p.walk_kind() == "normal", "walking turns it sideways")
+	await _wait(.4)
+	await shot("walk_01_normal")
+	var x0: float = p.position.x
+	p.mood.feeling = "sad"
+	await _wait(1)
+	var sad_speed: float = p.position.x - x0
+	await shot("walk_02_sad")
+	expect(p.walk_kind() == "sad" and sad_speed < 55, "sad: a slow droopy waddle (%d px/s)" % sad_speed)
+	reset(300)
+	p.walk_target = 700
+	p.go("joy")
+	p.walk_target = 700
+	await _wait(.5)
+	await shot("walk_03_happy")
+	expect(p.rig.side_on and p.walk_kind() == "happy", "after a pat: the happy sway-walk")
+	reset(300)
+	await _frames(3)
+	expect(not p.rig.side_on, "standing still faces you again")
+
+
+func _t_work() -> void:
+	reset(400)
+	m.fake_work = {"term": true, "idle": 0.0}
+	await _wait(1.3)
+	expect(p.state == "walk" and p.commuting, "you start working: it heads for its corner")
+	for i in 30:
+		if p.state == "work": break
+		await _wait(.5)
+	expect(p.state == "work" and p.rig.props.laptop.visible and absf(p.position.x - p.work_spot()) < 16,
+		"bottom-right corner: gets out its laptop (x=%d of %d)" % [p.position.x, m.width()])
+	expect(p.work_phase == 0 and p.rig.arm_p[0].visible and p.rig.props.type_lines != null, "loop 1: typing")
+	await shot("work_01_typing")
+	p.work_t = p.WORK_PHASE - .2
+	await _wait(.5)
+	expect(p.work_phase == 1 and p.rig.props.think_bubble.visible and p.rig.props.arm_chin.visible, "loop 2 after 3 min: thinking, paw on chin")
+	await shot("work_02_thinking")
+	p.work_t = p.WORK_PHASE * 2 - .2
+	await _wait(.5)
+	expect(p.work_phase == 2 and p.rig.props.arms_folded.visible and p.rig.face.eyeL == "closed", "loop 3 after 6 min: nodding, eyes closed, arms folded")
+	await _wait(.6)
+	await shot("work_03_nodding")
+	p.work_t = p.WORK_PHASE * 3 - .2
+	await _wait(.5)
+	expect(p.work_phase == 0, "after 9 min: back to typing")
+	var lonely0: float = p.mood.lonely
+	await _wait(1)
+	expect(p.mood.lonely <= lonely0, "working together doesn't make it lonely")
+	p.tea_t = p.TEA_EVERY - .2
+	await _wait(.6)
+	expect(p.state == "tea", "every 25 min: bamboo-tea break")
+	await shot("work_04_tea")
+	await _wait(6.5)
+	expect(p.state == "work", "then back to work")
+	p.streak = p.STRETCH_AFTER - .2
+	await _wait(.8)
+	expect(p.state == "stretch", "an hour nonstop: stretch")
+	await shot("work_05_stretch")
+	await _wait(5)
+	m.fake_work.idle = 430.0
+	await _wait(.5)
+	expect(p.state == "sleep" and p.work_nap and p.rig.props.laptop.visible, "7 quiet minutes: asleep at the laptop")
+	await shot("work_06_nap")
+	await _wait(3)
+	expect(p.state == "sleep", "stays asleep while you're away")
+	m.fake_work.idle = 0.0
+	await _wait(2.4)
+	expect(p.state == "work", "you're back: yawns and gets back to work")
+	m.fake_work.term = false
+	await _wait(9.5)
+	expect(p.state != "work", "you leave the terminal: back to panda things")
+
+
+func _t_battery() -> void:
+	reset(400)
+	m.fake_battery = {"pct": 80, "plugged": false}
+	await _wait(.5)
+	m.fake_battery = {"pct": 18, "plugged": false}
+	await _wait(.3)
+	expect(p.state == "lowbat", "battery at 18%: worried")
+	var seen := false
+	for i in 30:
+		await _frames(2)
+		seen = seen or p.rig.props.battery_low.visible
+	expect(seen, "the red battery blinks")
+	await shot("battery_01_low")
+	m.fake_battery = {"pct": 18, "plugged": true}
+	await _wait(.3)
+	expect(p.state == "charged" and p.rig.props.battery_charge.visible, "plugged in: happy dance")
+	await shot("battery_02_charged")
 
 
 func _t_lead() -> void:

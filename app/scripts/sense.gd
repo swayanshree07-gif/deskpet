@@ -77,6 +77,44 @@ func windows() -> Array:
 	return snapshot.get("windows", [])
 
 
+## Taskbars / docks currently on screen, [[x, y, w, h], ...] in desktop coordinates.
+func bars() -> Array:
+	return snapshot.get("bars", [])
+
+
+## Whole seconds since your last key press or mouse move, or -1 if the bridge can't tell.
+func idle_seconds() -> float:
+	return float(snapshot.get("idle", -1))
+
+
+var _bat := {}
+var _bat_poll := 0.0
+
+## {"pct": 0..100, "plugged": bool}, or {} on a desktop with no battery. Checked every 20 s.
+func battery(dt: float) -> Dictionary:
+	_bat_poll -= dt
+	if _bat_poll > 0:
+		return _bat
+	_bat_poll = 20
+	if OS.get_name() == "Windows":
+		var b: Variant = snapshot.get("bat")
+		_bat = {"pct": int(b[0]), "plugged": bool(b[1])} if b is Array else {}
+		return _bat
+	_bat = {}
+	for n in ["BAT0", "BAT1", "BAT2", "battery"]:
+		var d: String = "/sys/class/power_supply/" + n
+		if FileAccess.file_exists(d + "/capacity"):
+			_bat = {"pct": int(_first_line(d + "/capacity")), "plugged": _first_line(d + "/status") != "Discharging"}
+			break
+	return _bat
+
+
+## sysfs files claim to be 4 KB long, so read just the first line (a whole-file read picks up junk).
+func _first_line(path: String) -> String:
+	var f := FileAccess.open(path, FileAccess.READ)
+	return f.get_line().strip_edges() if f else ""
+
+
 ## Windows only: make PiaPia's own overlay window let clicks through to the apps underneath (or catch them).
 func set_click_through(on: bool) -> void:
 	if _pipe and _pipe.is_open():

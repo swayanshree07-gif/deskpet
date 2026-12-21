@@ -1,8 +1,9 @@
 // PiaPia bridge: tells PiaPia where your windows and cursor are, because Wayland won't tell apps that.
 // Read-only: it never moves, focuses or changes anything. Writes a small JSON file 30 times a second,
-// only when something changed: $XDG_RUNTIME_DIR/piapia/windows.json (RAM only, gone at logout).
+// only when something changed. Also: whole seconds since your last key press or mouse move (never what you typed): $XDG_RUNTIME_DIR/piapia/windows.json (RAM only, gone at logout).
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 const TERMINALS = /terminal|ptyxis|kgx|console|kitty|alacritty|wezterm|konsole|tilix|terminator|xterm|foot|ghostty|blackbox|warp/i;
@@ -35,6 +36,23 @@ export default class PiaPiaBridge extends Extension {
         this._last = '';
     }
 
+    // Docks / taskbars (Ubuntu Dock, Dash to Dock, Dash to Panel) where they are on screen right now,
+    // so PiaPia can step onto an auto-hiding one instead of being covered by it.
+    _bars() {
+        const out = [];
+        for (const a of Main.uiGroup.get_children()) {
+            if (!a.visible || !/dashtodock|dash-to-panel|panelbox|taskbar/i.test(a.name || ''))
+                continue;
+            let inner = a;                                       // the sliding part, if it has one
+            while (inner.get_n_children && inner.get_n_children() === 1)
+                inner = inner.get_first_child();
+            const r = inner.get_transformed_extents();
+            if (r.size.width > 0 && r.size.height > 0)
+                out.push([Math.round(r.origin.x), Math.round(r.origin.y), Math.round(r.size.width), Math.round(r.size.height)]);
+        }
+        return out;
+    }
+
     _tick() {
         const ws = global.workspace_manager.get_active_workspace();
         const focus = global.display.get_focus_window();
@@ -57,7 +75,11 @@ export default class PiaPiaBridge extends Extension {
             });
         }
         const [px, py] = global.get_pointer();
-        const json = JSON.stringify({pointer: [px, py], windows: wins});
+        let idle = -1;
+        try {
+            idle = Math.floor(global.backend.get_core_idle_monitor().get_idletime() / 1000);
+        } catch (e) {}
+        const json = JSON.stringify({pointer: [px, py], idle, bars: this._bars(), windows: wins});
         if (json === this._last)
             return;
         this._last = json;

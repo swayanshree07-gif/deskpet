@@ -68,6 +68,30 @@ var twirl_dir := 1.0
 var tw_c := 0.0
 var tw_a := 0.0
 var pirouette := 0.0       # ballet spin angle
+
+# working mode (you're in the terminal): typing 3 min -> thinking 3 min -> nodding 3 min -> typing...
+const WORK_PHASE := 180.0          # seconds per phase
+const WORK_NAP_AFTER := 420.0      # no activity for 7 minutes -> falls asleep at the laptop
+const TEA_EVERY := 1500.0          # a bamboo-tea break every 25 minutes of work
+const STRETCH_AFTER := 3600.0      # an hour without a break -> stretch
+var work_t := 0.0                  # where it is in the typing/thinking/nodding loop
+var work_phase := -1
+var tea_t := 0.0
+var streak := 0.0                  # nonstop work time
+var work_nap := false              # asleep at the laptop (wakes up when you're back)
+var work_check := 0.0
+var away_t := 0.0                  # how long you've been out of the terminal while it works
+var last_nag := -1e9
+var bat_low_said := 101            # the battery level it last worried about
+var bat_plugged := true
+var commuting := false             # walking to its work corner
+var greeted := false               # waved hello since starting
+var last_climb := -1e9
+const GRAVITY := 2400.0
+const REACH := -46.0               # arm angle that puts its paws on the laptop keys (left arm; right is mirrored)
+const THROW_CARRY := .72           # share of your hand's speed a throw gives it (it has some weight)
+const AIR_DRAG := .7               # sideways slow-down per second while thrown / dropped
+const CLIMB_MAX := 150.0           # the highest window top it can jump up onto (px above where it stands)
 var circ_a := INF
 var circ_t := 0.0
 var circ_acc := 0.0
@@ -150,6 +174,34 @@ func _standable(w: Dictionary, x: float) -> bool:
 	return true
 
 
+## Walking along and a window's top is close enough to jump up onto: hop up and climb on.
+func _try_climb(dir: float) -> bool:
+	for w in world.windows_top_first():
+		if w.id == win_id:
+			continue
+		var r: Rect2 = w.rect
+		var rise: float = position.y - r.position.y
+		if rise < 30 or rise > CLIMB_MAX:
+			continue
+		var edge: float = r.position.x if dir > 0 else r.end.x
+		var gap: float = (edge - position.x) * dir
+		if gap < W() * .15 or gap > W() * .9:
+			continue
+		var land_x: float = edge + dir * minf(W() * .5, r.size.x * .5)
+		if not _standable(w, land_x):
+			continue
+		var vy := sqrt(2 * GRAVITY * (rise + 40))             # top of the arc 40 px above the window top
+		var air := vy / GRAVITY + sqrt(2 * 40 / GRAVITY)
+		last_climb = t
+		_leave_ground()
+		jumping = true
+		vel = Vector2((land_x - position.x) / air, -vy)
+		say("climb", 1.4)
+		go("fall")
+		return true
+	return false
+
+
 func _leave_ground() -> void:
 	on = ""
 	win_id = -1
@@ -168,6 +220,10 @@ func go(s: String, dur: float = 0.0) -> void:
 
 func _on_enter(s: String) -> void:
 	rig.set_bamboo(-1 if s != "eat" else 200)
+	rig.show_props([])
+	rig.show_arms(true)
+	if s != "sleep": work_nap = false
+	commuting = false
 	match s:
 		"idle":
 			mood.set_base()
@@ -198,6 +254,39 @@ func _on_enter(s: String) -> void:
 		"sleep":
 			rig.set_face("asleep")
 			st_dur = 9
+		"work":
+			st_dur = 9e9
+			work_phase = -1                                   # set up the phase's pose on the first frame
+			away_t = 0
+			rig.show_props(["laptop"])
+		"tea":
+			rig.set_face("content", {"lidL": .5, "lidR": .5})
+			st_dur = 6
+			rig.show_props(["arm_tea", "tea_steam"])
+			arm_hide_r()
+			say("tea", 3)
+		"stretch":
+			rig.set_face("sleepy")
+			st_dur = 4.5
+			rig.show_props(["arms_stretch", "stretch_lines"])
+			rig.show_arms(false)
+			say("stretch", 3)
+			mood.feel({"joy": .04})
+		"hello":
+			rig.set_face("wink", {"mouth": "open", "blush": 1, "fx": ["sparkle"]})
+			st_dur = 3.4
+			var first := not FileAccess.file_exists("user://met-you")
+			if first:
+				FileAccess.open("user://met-you", FileAccess.WRITE).store_string("hi")
+			say("firstHello" if first else "greet", 3.4, {}, true)
+		"lowbat":
+			rig.set_face("puppy")
+			st_dur = 4
+		"charged":
+			rig.set_face("giggle", {"fx": ["sparkle"]})
+			st_dur = 3
+			rig.show_props(["battery_charge"])
+			notes()
 		"yawn":
 			rig.set_face("sleepy")
 			st_dur = 1.8
@@ -354,6 +443,9 @@ func _end() -> void:
 
 ## Real panda nature: lots of eating, food-coma naps, slow walks.
 func _next_behaviour(prev: String) -> void:
+	if _wants_work():
+		go_work()
+		return
 	if prev == "eat" and randf() < .6:
 		go("sleep")
 		return
@@ -376,6 +468,116 @@ func _next_behaviour(prev: String) -> void:
 			elif x[0] == "dance": dance()
 			else: go(x[0])
 			return
+
+
+## You're working in a terminal (or Claude is working for you), and not gone quiet for 7 minutes.
+func _wants_work() -> bool:
+	return on != "" and mood.phase == "" and mood.stage == 0 and world.at_terminal() and world.idle_for() < WORK_NAP_AFTER
+
+
+func _work(dt: float) -> void:
+	var idle: float = world.idle_for()
+	if not world.at_terminal():
+		away_t += dt
+		if away_t > 8:                                          # you left the terminal: back to panda things
+			_end()
+			return
+	else:
+		away_t = 0
+	if idle >= WORK_NAP_AFTER:                                  # 7 quiet minutes: asleep at the laptop
+		streak = 0
+		go("sleep")
+		st_dur = 9e9
+		work_nap = true
+		rig.show_props(["laptop"])
+		say("workNap", 2.6)
+		return
+	work_t += dt
+	tea_t += dt
+	streak += dt
+	if tea_t >= TEA_EVERY:
+		go("tea")
+		return
+	if streak >= STRETCH_AFTER:
+		go("stretch")
+		return
+	var hour: int = Time.get_datetime_dict_from_system().hour
+	if hour >= 1 and hour < 5 and world.clock - last_nag > 1200:
+		last_nag = world.clock
+		say("sleepNag", 3.4, {"time": "%d:%02d" % [hour, Time.get_datetime_dict_from_system().minute]})
+	var ph := int(work_t / WORK_PHASE) % 3
+	if ph == work_phase:
+		if ph == 2 and randf() < dt / 45.0: say("workNod", 1.8)
+		return
+	work_phase = ph
+	var late := hour >= 23 or hour < 5
+	match ph:
+		0:
+			rig.set_face("debugging", {"lidL": .6, "lidR": .6} if late else {})
+			rig.show_props(["laptop", "type_lines"])
+			rig.show_arms(true)
+		1:
+			rig.set_face("debugging", {"look": [11, -11], "lidL": 0.0, "lidR": 0.0, "brows": "confused", "mouth": "flat"})
+			rig.show_props(["laptop", "arm_chin", "think_bubble"])
+			rig.arm_p[0].visible = false                    # that paw is on its chin
+			rig.arm_p[1].visible = true
+			if randf() < .5: say("workThink", 2.2)
+		2:
+			rig.set_face("debugging", {"eye": "closed", "mouth": "w"})
+			rig.show_props(["laptop", "arms_folded"])
+			rig.show_arms(false)
+			say("workNod", 1.8)
+
+
+## Which walk: droopy when sad, swaying with eyes closed after a pat (or when it's in love), normal otherwise.
+func walk_kind() -> String:
+	if state == "joy" or mood.feeling == "lovey": return "happy"
+	if mood.feeling in ["sad", "scared"] or mood.stage >= 3: return "sad"
+	return "normal"
+
+
+## Its work spot: the bottom-right corner of the screen, out of your way.
+func work_spot() -> float:
+	return world.width() - W() * .62
+
+
+## Head to the work corner (hop off a window first), then open the laptop.
+func go_work() -> void:
+	if on == "win":
+		var p := platform()
+		start_walk(p.y + 60 if work_spot() > position.x else p.x - 60)    # walk off the edge, towards the corner
+		commuting = true
+		return
+	if absf(position.x - work_spot()) > 14:
+		start_walk(work_spot())
+		commuting = true
+		return
+	go("work")
+
+
+func arm_hide_r() -> void:
+	rig.arm_p[1].visible = false
+
+
+## Battery news from the system (called every frame with the latest reading; {} = no battery).
+func battery(b: Dictionary) -> void:
+	if b.is_empty():
+		rig.props.battery_low.visible = false
+		return
+	var pct: int = b.pct
+	var low: bool = pct <= 20 and not b.plugged
+	# the red battery blinks over its head the whole time it's low
+	rig.props.battery_low.visible = low and state != "charged" and fmod(t, 1.0) < .6
+	if b.plugged and not bat_plugged and on != "" and not state in ["held", "fall", "sleep"]:
+		bat_low_said = 101
+		say("charged", 2.6, {}, true)
+		go("charged")
+	bat_plugged = b.plugged
+	if low and pct <= bat_low_said - 10 or (low and bat_low_said > 20):
+		bat_low_said = pct
+		if on != "" and not state in ["held", "fall"]:
+			say("lowBattery", 3, {"pct": pct}, true)
+			go("lowbat")
 
 
 ## Dance one of its two dances: round a little circle, or a pirouette on the spot.
@@ -540,9 +742,9 @@ func _start_hold(p: Vector2) -> void:
 
 func _release(v: Vector2) -> void:
 	grab = Vector2.INF
-	vel = v.clamp(Vector2(-2600, -2600), Vector2(2600, 2600))
+	var spd := minf(v.length(), 3700)                      # how hard you threw it (decides how it reacts)
+	vel = (v * THROW_CARRY).limit_length(1900)              # it's a chubby panda: it doesn't fly as fast as your hand
 	swing = 0
-	var spd := vel.length()
 	thrown = "hard" if spd > 900 else ("soft" if spd > 450 else "")
 	jumping = false
 	# set down gently with its feet a bit "inside" a window's top edge -> it sits on the window
@@ -564,7 +766,7 @@ func _release(v: Vector2) -> void:
 				return
 			if r.has_point(position):
 				break
-	spin = clampf(vel.x * .5 + (randf() - .5) * spd * .35, -1400, 1400) if thrown != "" else 0.0
+	spin = clampf(v.x * .4 + (randf() - .5) * spd * .35, -1400, 1400) if thrown != "" else 0.0
 	rot_total = 0
 	if thrown == "hard":
 		say("thrown", 1.2)
@@ -632,6 +834,14 @@ func tick(dt: float) -> void:
 		go("hug")
 	if leading and state != "lead":
 		leading = false
+	work_check -= dt
+	if work_check < 0:
+		work_check = 1
+		if state in ["idle", "walk", "mischief", "royal"] and not commuting and _wants_work():
+			go_work()
+	if not greeted and on != "" and state == "idle" and not world.testing:
+		greeted = true
+		go("hello")
 	_physics(dt)
 	_pose(dt)
 
@@ -669,7 +879,11 @@ func _physics(dt: float) -> void:
 
 func _fly(dt: float, fy: float) -> void:
 	var py := position.y
-	vel.y += 2400 * dt
+	if jumping:
+		vel.y += GRAVITY * dt                              # its own jumps and climbs: exact arcs
+	else:
+		vel.y += GRAVITY * (1.3 if vel.y > 0 else 1.0) * dt   # thrown or dropped: comes down with some weight
+		vel.x *= 1 - AIR_DRAG * dt
 	position += vel * dt
 	if spin != 0:
 		rot += spin * dt
@@ -835,13 +1049,16 @@ func _update_state(dt: float) -> void:
 			var dir := signf(walk_target - position.x)
 			if dir == 0: dir = 1
 			flip = int(dir)
-			position.x += dir * 72 * dt
-			if randf() < dt * .9: puff("text", position + Vector2(-dir * 30, -12), 1.1, "pia", 13, Color("#B79FC9"))
+			position.x += (115.0 if commuting else {"sad": 42.0, "happy": 95.0}.get(walk_kind(), 72.0)) * dir * dt
+			if randf() < dt * .9: puff("text", position + Vector2(-dir * W() * .5, -4), 1.1, "pia", 13, Color("#B79FC9"))
 			var p := platform()
 			if on == "win" and (position.x < p.x + 8 or position.x > p.y - 8):
 				go("edge")
+			elif not commuting and walk_kind() != "sad" and t - last_climb > 3 and _try_climb(dir):
+				return
 			elif absf(walk_target - position.x) < 4:
-				go("idle")
+				if commuting: go_work()
+				else: go("idle")
 		"flee", "grump":
 			var w: Variant = world.window_by_id(win_id)
 			if w == null: return
@@ -961,13 +1178,30 @@ func _update_state(dt: float) -> void:
 			if randf() < dt * 1.6: puff("leaf", position + Vector2(randf_range(-20, 30), -H() * .6), 1.3)
 			rig.set_bamboo(200 + minf(70, st * 10))
 			if st > st_dur: _end()
+		"work":
+			_work(dt)
+		"tea":
+			if st > st_dur:
+				tea_t = 0
+				_end()
+		"stretch":
+			if st > st_dur:
+				streak = 0
+				_end()
+		"lowbat", "charged", "hello":
+			if st > st_dur: _end()
 		"sleep":
+			if work_nap and world.idle_for() < 3:                 # you're back: wake up and get back to work
+				work_nap = false
+				say("workWake", 2.6, {}, true)
+				go("yawn")
+				return
 			var cyc := int(t / 3.0)
 			if cyc != snore_cycle:
 				snore_cycle = cyc
 				var big := cyc % 3 == 2
 				puff("text", position + Vector2(W() * .12, -H() * .95), 2.2, "*snore~*" if big else "Zzz", 16 if big else 26, Color("#9A8CC0"))
-			if st > st_dur: _end()
+			if st > st_dur and not work_nap: _end()
 		"pet":
 			if randf() < dt * 5: puff("heart", position + Vector2(randf_range(-W() * .3, W() * .3), -H() * randf_range(.8, 1)), 1.5, "", randf_range(14, 26))
 			if st > st_dur:
@@ -1103,6 +1337,7 @@ func _pose(dt: float) -> void:
 			var b := sin(ph * TAU)
 			p.bob = 12; p.legL = [-14, -12, -24]; p.legR = [14, -12, 24]; p.headR = 7 + b * 2.5; p.headY = 10 + b * 3
 			p.armL = -18; p.armR = 18; p.breathe = b * .035; p.earL = 0; p.earR = 0
+			if work_nap: p.headY = 16 + b * 3; p.armL = REACH; p.armR = -REACH
 			rig.face.mouth = "o" if ph < .45 else "w"
 		"hurt":
 			var s := sin(t * 7)
@@ -1133,6 +1368,38 @@ func _pose(dt: float) -> void:
 			var s := sin(t * 24)
 			p.rock = flip * 9; p.bob = -absf(s) * 7; p.legL = [0, -maxf(0, s) * 14, -s * 10]; p.legR = [0, -maxf(0, -s) * 14, -s * 10]
 			p.armL = 120 + s * 30; p.armR = -120 + s * 30; p.earL = -18; p.earR = 18
+		"work":
+			p.bob = 6; p.legL = [-8, -4, -12]; p.legR = [8, -4, 12]
+			match work_phase:
+				0:                                                  # typing: paws on the keys, tapping in turn
+					var k := int(t * 11) % 2
+					p.armL = REACH + (6 if k == 0 else 0); p.armR = -REACH - (0 if k == 0 else 6)
+					rig.props.type_lines.visible = fmod(t, .5) < .3
+					p.headY = sin(t * 2.2) * 1.5
+				1:                                                  # thinking: eyes drift up-right, little tilt
+					p.armR = -REACH
+					p.headR = -4 + sin(t * .7) * 2
+					rig.face.look = [10 + sin(t * .9) * 2, -10 + cos(t * .6) * 1.5]
+				2:                                                  # nodding: "mm... mm." every few seconds
+					var c := fmod(t, 4.0)
+					p.headY = 7 * maxf(0, sin(c * PI * 2.2)) if c < 1.0 else 0.0
+					p.headR = 2
+		"tea":
+			p.bob = 6; p.legL = [-8, -4, -12]; p.legR = [8, -4, 12]; p.headR = -4; p.armL = -10
+			rig.props.tea_steam.position = rig.prop_base.tea_steam + Vector2(0, -fmod(t * 10, 8))
+		"stretch":
+			var y := sin(minf(st / 1.2, 1) * PI * .5)
+			p.bob = 4 - 6 * y; p.breathe = .04 * y; p.headR = sin(t * 2) * 2
+		"hello":
+			var w := sin(t * 11)
+			p.armR = -160 + w * 28; p.armL = 160 + w * 28; p.headR = 6 + sin(t * 3) * 2     # paws up high, waving side to side
+			p.bob = -absf(sin(st * 5)) * 5
+			if st > 1.6: rig.face.eyeL = "happy"; rig.face.eyeR = "happy"     # the wink melts into a big happy squint
+		"lowbat":
+			p.bob = 8; p.armL = -30; p.armR = 30; p.headR = 5; p.legL = [-10, -6, -16]; p.legR = [10, -6, 16]
+		"charged":
+			var hop := absf(sin(st * 8))
+			p.bob = -hop * 12; p.armL = 140 + sin(t * 12) * 10; p.armR = -140 - sin(t * 12) * 10
 		"grump":
 			var s := sin(t * 8)
 			p.rock = s * 3; p.bob = -absf(s) * 3; p.legL = [0, -maxf(0, s) * 15, 0]; p.legR = [0, -maxf(0, -s) * 15, 0]
@@ -1225,7 +1492,7 @@ func _pose(dt: float) -> void:
 	var ph2 := fmod(t, 3.0) / 3.0
 	rig.snot_r = (4.0 if ph2 < .45 else 4 + 13 * sin((ph2 - .45) / .55 * PI)) if state == "sleep" else 0.0
 	# paws up high while dancing (the arms are too short to clear the big head by rotation alone)
-	arms_up = lerpf(arms_up, 1.0 if state in ["twirl", "ballet"] else 0.0, minf(1, dt * 12))
+	arms_up = lerpf(arms_up, 1.0 if state in ["twirl", "ballet", "hello"] else 0.0, minf(1, dt * 12))
 	p.armsUp = arms_up
 	# dancing round: far side = smaller, and it faces away for a moment
 	depth = 1.0
@@ -1238,6 +1505,9 @@ func _pose(dt: float) -> void:
 		turn = maxf(.16, absf(cos(pirouette)))
 		back = cos(pirouette) < 0
 	rig.set_back(back)
+	var sideways := state in ["walk", "joy"] and grab == Vector2.INF
+	if sideways != rig.side_on: rig.set_side(sideways)
+	if sideways: rig.apply_side(walk_kind(), t, dt)
 
 	rig.scale = Vector2(scale_k() * flip, scale_k())
 	if grab != Vector2.INF:

@@ -20,6 +20,8 @@ var last := []
 var complaints := 0
 var _poll := 0.0
 var _re := {}
+var last_event := -1e9             # world clock of the last terminal / Claude event
+var claude_busy_since := -1.0      # Claude Code is working (prompt sent, no answer yet); -1 = idle
 
 
 func _init(panda: Node) -> void:
@@ -59,6 +61,7 @@ func tick(dt: float) -> void:
 		var e: Variant = JSON.parse_string(line)
 		if e is Dictionary:
 			p.world.touch()                            # typing counts as "you're around"
+			last_event = p.world.clock
 			handle(e)
 
 
@@ -165,11 +168,20 @@ func outcome(c: String, exit: int) -> void:
 	p.react("face", "fail1", {"face": "sideeye" if randf() < .5 else "smug"})
 
 
+## Claude Code is working on something you asked (an hour at most, in case a Stop hook got lost).
+func claude_busy() -> bool:
+	return claude_busy_since >= 0 and p.world.clock - claude_busy_since < 3600
+
+
 ## Claude Code hooks: prompt sent, answer done, a tool failed.
 func claude(ev: String, d: Dictionary) -> void:
 	match ev:
-		"prompt": prompt(str(d.get("prompt", "")))
-		"done": p.react("face", "robotDone", {"face": "giggle"})
+		"prompt":
+			claude_busy_since = p.world.clock
+			prompt(str(d.get("prompt", "")))
+		"done":
+			claude_busy_since = -1
+			if not p.state in ["work", "sleep"]: p.react("face", "robotDone", {"face": "giggle"})
 		"toolfail": p.react("laugh", "robotFailed")
 
 

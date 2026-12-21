@@ -1,0 +1,60 @@
+{
+ "tea": [
+  "bamboo tea break. you drink water. that's the deal.",
+  "*sip* ...ahh. okay. back to saving the world.",
+  "tea time. the code can wait 30 seconds. it's not going anywhere. sadly."
+ ],
+ "stretch": [
+  "one hour nonstop?! stretch. now. both of us.",
+  "*streeeetch* ...my spine just said thank you.",
+  "up, paws up. you too. i'm watching."
+ ],
+ "workNod": [
+  "mm, mm.",
+  "mm. makes sense.",
+  "ahh, i see.",
+  "mhm. totally following.",
+  "yes. yes. ...yes."
+ ],
+ "workThink": [
+  "hmm...",
+  "wait. what if...",
+  "thinking. do not disturb the genius.",
+  "🤔"
+ ],
+ "workNap": [
+  "*falls asleep on the keyboard* asdfghjkl",
+  "just resting my eyes on the laptop. zzz",
+  "compiling... myself... zzz"
+ ],
+ "workWake": [
+  "i wasn't sleeping. i was compiling.",
+  "huh?! i'm up. i'm working. look, typing.",
+  "you're back! i kept your seat warm."
+ ],
+ "sleepNag": [
+  "it's {time}. go to sleep. i'm yawning FOR you.",
+  "{time}?! the bugs will still be here tomorrow. promise.",
+  "{time}. even the bamboo is asleep. close the laptop."
+ ],
+ "lowBattery": [
+  "battery's at {pct}%... plug us in. PLUG US IN.",
+  "{pct}%?! i'm too young to shut down!",
+  "{pct}% battery. i'm scared. hold me. and a charger."
+ ],
+ "charged": [
+  "⚡ juice! sweet sweet juice!",
+  "charging! i can feel the electrons!",
+  "plugged in. crisis averted. you're welcome."
+ ],
+ "climb": [
+  "hup!",
+  "*hop* i live up here now.",
+  "parkour!",
+  "up we go~"
+ ],
+ "firstHello": [
+  "hiii! i'm PiaPia 🐼 i live here now. you can't stop me.",
+  "hello hello! new home? cute. i'm staying."
+ ]
+}

@@ -32,6 +32,10 @@ var args := {}
 var clock := 0.0
 var last_activity := 0.0           # last time you did anything (moved the mouse, typed a command)
 var last_pointer_move := 0.0
+var fake_work: Variant = null      # self-tests: {"term": bool, "idle": seconds}, instead of the real terminal / keyboard
+var fake_battery: Variant = null   # self-tests: {"pct": int, "plugged": bool}
+var fake_bars: Variant = null      # self-tests: [[x, y, w, h], ...] taskbars / docks, desktop coordinates
+var bar_raise := 0.0               # how far a showing taskbar lifts the floor under PiaPia
 var fake_windows = null            # self-tests put pretend windows here
 var testing := false
 var _wins := []
@@ -122,7 +126,21 @@ func width() -> float:
 
 
 func floor_y() -> float:
-	return area.size.y - 6.0
+	return area.size.y - 6.0 - bar_raise
+
+
+## An auto-hiding taskbar / dock along the bottom: while it's showing under PiaPia, the floor is its top.
+func _update_bars() -> void:
+	var target := 0.0
+	var bars: Array = fake_bars if fake_bars != null else sense.bars()
+	var screen := Rect2(Vector2.ZERO, Vector2(area.size))
+	for b in bars:
+		var r := Rect2(b[0] - area.position.x, b[1] - area.position.y, b[2], b[3]).intersection(screen)
+		if r.size.y < 8 or r.size.y > area.size.y * .25 or r.end.y < area.size.y - 4:
+			continue                                     # not showing, or not a bar along the bottom
+		if panda.position.x > r.position.x - 20 and panda.position.x < r.end.x + 20:
+			target = maxf(target, area.size.y - r.position.y)
+	bar_raise = target
 
 
 func cursor() -> Vector2:
@@ -152,6 +170,31 @@ func windows() -> Array:
 		_wins_top = _wins.duplicate()
 		_wins_top.reverse()
 	return _wins
+
+
+## You're in a terminal (it's the focused window), or Claude Code is working on something you asked.
+func at_terminal() -> bool:
+	if fake_work != null:
+		return fake_work.term
+	if terminal.claude_busy():
+		return true
+	for w in sense.windows():
+		if w.get("focus", false) and w.get("term", false):
+			return true
+	return false
+
+
+## Seconds since you last did anything: key press or mouse move (from the bridge), a command, Claude working.
+func idle_for() -> float:
+	if fake_work != null:
+		return fake_work.idle
+	if terminal.claude_busy():
+		return 0.0
+	var last := maxf(last_pointer_move, terminal.last_event)
+	var idle: float = sense.idle_seconds()
+	if idle >= 0:
+		last = maxf(last, clock - idle)
+	return clock - last
 
 
 func windows_top_first() -> Array:
@@ -184,6 +227,10 @@ func _process(dt: float) -> void:
 		last_pointer_move = clock
 		panda.pointer_move(cur, pressed, ptr_vel)
 	cur_prev = cur
+	if not testing and sense.idle_seconds() >= 0 and sense.idle_seconds() < 2:
+		last_activity = clock                              # typing counts as being around
+	panda.battery(fake_battery if fake_battery != null else ({} if testing else sense.battery(dt)))
+	_update_bars()
 	panda.tick(minf(dt, 1.0 / 20))
 	speech.tick(dt, panda.head_top(), width())
 	if debug_label:
