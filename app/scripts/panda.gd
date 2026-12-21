@@ -779,14 +779,30 @@ func arm_hide_r() -> void:
 
 
 ## Battery news from the system (called every frame with the latest reading; {} = no battery).
+var bat_label: Label                # your real battery level, next to the red battery while it's low
+
+
 func battery(b: Dictionary) -> void:
 	if b.is_empty():
 		rig.props.battery_low.visible = false
+		if bat_label: bat_label.visible = false
 		return
 	var pct: int = b.pct
 	var low: bool = pct <= 20 and not b.plugged
 	# the red battery blinks over its head the whole time it's low
 	rig.props.battery_low.visible = low and state != "charged" and fmod(t, 1.0) < .6
+	if bat_label == null:
+		bat_label = Label.new()
+		bat_label.add_theme_font_size_override("font_size", 15)
+		bat_label.add_theme_color_override("font_color", Color("#E0465A"))
+		bat_label.add_theme_color_override("font_outline_color", Color.WHITE)
+		bat_label.add_theme_constant_override("outline_size", 5)
+		add_child(bat_label)
+	bat_label.visible = low and state != "charged"
+	if bat_label.visible:
+		bat_label.text = "%d%%" % pct                           # live: updates as your battery drains
+		var icon: Node2D = rig.props.battery_low
+		bat_label.position = to_local(icon.global_position) + Vector2(W() * .1, -bat_label.size.y * .5)
 	if b.plugged and not bat_plugged and on != "" and not state in ["held", "fall", "sleep"]:
 		bat_low_said = 101
 		go("charged")

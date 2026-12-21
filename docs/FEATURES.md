@@ -67,7 +67,7 @@ What a normal day looks like, start to finish:
 | afternoon | terminal open, but you're in a browser | keeps busy: 5 min sipping, 5 min bamboo, two laps across the screen, then sits right under your pointer asking for attention, and blows a kiss |
 | | ignore it completely | the roller coaster: wants attention → tantrum → sad → crying → cries itself to sleep → wakes up missing you |
 | | pat its head | reunion: forgives you SO much, victory laps, snack + chatter, cozy and lovey |
-| evening | battery drops to 20% | a blinking red battery over its head and a little panic |
+| evening | battery drops to 20% | a blinking red battery over its head with your live battery level next to it, and a little panic |
 | | plug in | happy charging dance |
 | night | still working after 1 am | tells you to go to bed |
 | | right-click → Nap time (or Ctrl+Alt+N) | sleeps until *you* wake it up. nothing else will |
@@ -414,7 +414,7 @@ And when you resize the window it's sitting on:
 | **kiss** 💋 | after a head pat (about half the time) | kiss face, a heart: "mwah! 💕" |
 | | you come back (terminal after 2+ min, computer after 5+ idle min) | a welcome-back kiss |
 | | it asked for attention and you didn't respond | blows one anyway: "one kiss. limited edition." |
-| **low battery** 🔋 | 20% and unplugged | blinking red battery over its head: "20% battery. i'm scared. hold me. and a charger." |
+| **low battery** 🔋 | 20% and unplugged | blinking red battery over its head with your real battery level next to it, updating as it drains, and a panic with the real number: "18% battery. i'm scared. hold me. and a charger." |
 | **charging** ⚡ | you plug in | a happy dance: "⚡ juice! sweet sweet juice!" |
 | **tea** 🍵 | every 25 min of work | sips bamboo tea, reminds you to drink water |
 | **stretch** 🙆 | an hour of nonstop work | stretches, paws up: "up, paws up. you too. i'm watching." |
