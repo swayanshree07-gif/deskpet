@@ -226,7 +226,7 @@ While **Claude is working**, it only types: no thinking, no nodding, no breaks. 
 | you come back after 2+ min away (or 5+ min idle) | blows you a kiss, then back to typing |
 | every 25 min of work | bamboo tea: "bamboo tea break. you drink water. that's the deal." |
 | an hour nonstop | a mandatory stretch: "one hour nonstop?! stretch. now. both of us." |
-| after 1 am | "it's 1:12. go to sleep. i'm yawning FOR you." |
+| after 1 am | "it's 1:12 am. go to sleep. i'm yawning FOR you." (always the real time on your clock) |
 
 ### terminal open, but you're elsewhere
 
@@ -418,7 +418,7 @@ And when you resize the window it's sitting on:
 | **charging** ⚡ | you plug in | a happy dance: "⚡ juice! sweet sweet juice!" |
 | **tea** 🍵 | every 25 min of work | sips bamboo tea, reminds you to drink water |
 | **stretch** 🙆 | an hour of nonstop work | stretches, paws up: "up, paws up. you too. i'm watching." |
-| **bedtime** 🌙 | after 1 am | "1:12. even the bamboo is asleep. close the laptop." |
+| **bedtime** 🌙 | after 1 am | "1:12 am. even the bamboo is asleep. close the laptop." (it reads the real time off your clock) |
 | **hello** 👋 | very first start | double wave, wink, introduction |
 
 ---

@@ -600,7 +600,7 @@ func _work(dt: float) -> void:
 	var hour: int = Time.get_datetime_dict_from_system().hour
 	if hour >= 1 and hour < 5 and world.clock - last_nag > 1200:
 		last_nag = world.clock
-		say("sleepNag", 3.4, {"time": "%d:%02d" % [hour, Time.get_datetime_dict_from_system().minute]})
+		say("sleepNag", 3.4, {"time": "%d:%02d am" % [hour, Time.get_datetime_dict_from_system().minute]})   # your clock, right now
 	var c := fmod(work_t, WORK_TYPE + WORK_THINK + WORK_NOD)
 	var ph := 0 if c < WORK_TYPE else (1 if c < WORK_TYPE + WORK_THINK else 2)
 	if busy:

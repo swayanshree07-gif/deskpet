@@ -202,7 +202,7 @@ func prompt(text: String) -> void:
 	var letters := _rx("[a-zA-Z]").search_all(text).size()
 	var caps := _rx("[A-Z]").search_all(text).size() / float(maxi(1, letters))
 	var now := Time.get_datetime_dict_from_system()
-	var time := "%d:%02d" % [now.hour % 12 if now.hour % 12 != 0 else 12, now.minute]
+	var time := "%d:%02d %s" % [now.hour % 12 if now.hour % 12 != 0 else 12, now.minute, "am" if now.hour < 12 else "pm"]   # your clock, right now
 	if _m("(?i)\\b(stupid|dumb|idiot|useless|wtf|shit|fuck|damn|trash|garbage)\\b", text): p.react("tantrum", "defendRobot")
 	elif caps > .6 and letters > 6: p.react("gasp", "caps")
 	elif _m("(?i)\\b(piapia|cute panda|love you|good (panda|baby))\\b", text): p.react("face", "nameCalled", {"face": "love"})
