@@ -199,11 +199,13 @@ func _update_passthrough() -> void:
 	var catch_all: bool = pressed or panda.leading          # held, or following you: a click anywhere ends follow mode
 	if OS.get_name() == "Windows":
 		# on Windows a passthrough shape also clips drawing (bubbles, hearts), so instead the whole window
-		# lets clicks through, except while the cursor is over PiaPia
+		# lets clicks through, except while the cursor is over PiaPia.
+		# Godot's WINDOW_FLAG_MOUSE_PASSTHROUGH can't do this: on Windows it only hands clicks to windows of
+		# the same app, so every other app stays blocked. The sense helper sets WS_EX_TRANSPARENT instead.
 		var catch: bool = catch_all or panda.contains(cur)
 		if catch != _catching:
 			_catching = catch
-			DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_MOUSE_PASSTHROUGH, not catch)
+			sense.set_click_through(not catch)
 		return
 	if catch_all:
 		DisplayServer.window_set_mouse_passthrough(PackedVector2Array())
