@@ -54,6 +54,7 @@ var blink := 0.0
 var t := 0.0
 var snot_r := 0.0
 var look := Vector2.ZERO           # where the pupils point (SVG units, max ~5.5)
+var gaze_hold := false             # true = the face's own gaze wins (thinking's up-right look); otherwise eyes follow your pointer
 
 
 func _ready() -> void:
@@ -358,7 +359,7 @@ func _draw_face(dt: float) -> void:
 	var bl := 1.0 if blink > 0 else 0.0
 	blink -= dt
 	var lk := look
-	if face.look != null:
+	if face.look != null and gaze_hold:
 		lk = Vector2(face.look[0], face.look[1])
 	var age: float = t - float(face.born)
 	eyes[0].show_kind(face.eyeL, maxf(face.lidL, bl), lk, face.pool, face.sparkly, age, t)

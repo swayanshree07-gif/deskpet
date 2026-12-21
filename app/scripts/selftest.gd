@@ -516,6 +516,16 @@ func _t_work() -> void:
 		"bottom-right corner: gets out its laptop (x=%d of %d)" % [p.position.x, m.width()])
 	await _wait(.3)
 	expect(p.work_phase == 0 and p.rig.arm_p[0].visible and p.rig.face_name() == "debugging", "loop 1: typing")
+	cursor(p.position + Vector2(-120, -150))
+	await _wait(.4)
+	var r0: float = p.rig.arm_p[0].rotation
+	await _wait(.2)
+	expect(p.watching and not p.rig.props.type_lines.visible and absf(p.rig.arm_p[0].rotation - r0) < .01 and p.rig.look.x < -1 and p.rig.face_name() == "debugging",
+		"your pointer comes close: stops typing, same work face, eyes on your pointer")
+	await shot("work_01c_watching")
+	cursor(Vector2(40, 40))
+	await _wait(.4)
+	expect(not p.watching, "pointer goes away: back to typing")
 	await shot("work_01_typing")
 	p.work_t = p.WORK_TYPE - .2
 	await _wait(.5)

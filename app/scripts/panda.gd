@@ -102,7 +102,8 @@ var by_again := -1e9
 const BREAK_AFTER := 180.0         # 3 minutes without typing at the terminal = you're on a break
 var brk := ""                      # what it does on your break: "ponder" (think/nod) or "snack" (drink, then eat)
 var brk_t := 0.0
-var snacked := false               # already had its snack this pause
+var snacked := false
+var watching := false              # working, and your pointer came close: it stops to look at you               # already had its snack this pause
 var work_react_until := 0.0       # reacting to your terminal while working (face + line, laptop stays)
 var work_react_kind := ""
 var work_quiet := false
@@ -1496,7 +1497,9 @@ func _update_state(dt: float) -> void:
 		_:
 			if st_dur > 0 and st > st_dur: _end()
 
-	# eyes follow your cursor (gently), unless the face says otherwise
+	# eyes follow your pointer, always; only thinking keeps its up-right gaze (unless you come close)
+	watching = state == "work" and cur.distance_to(position + Vector2(0, -H() * .5)) < W() * 1.4
+	rig.gaze_hold = state == "work" and work_phase == 1 and not watching
 	var eye := position + Vector2(0, -H() * .52)
 	var dv := cur - eye
 	var k := minf(1, dv.length() / 160) * 5.5
@@ -1598,9 +1601,14 @@ func _pose(dt: float) -> void:
 					_: p.headR = sin(t * 2.5) * 3
 			match work_phase:
 				0:                                                  # typing behind the screen: paws hidden, arms bobbing in turn
-					var k := sin(t * 22)
-					p.armL = REACH + k * 7; p.armR = -REACH + k * 7
-					rig.props.type_lines.visible = fmod(t, .5) < .3
+					if watching:                                    # your pointer's here: paws still, eyes on you
+						p.armL = REACH; p.armR = -REACH
+						rig.props.type_lines.visible = false
+						p.headR = clampf((cur.x - position.x) / 40, -5, 5)
+					else:
+						var k := sin(t * 22)
+						p.armL = REACH + k * 7; p.armR = -REACH + k * 7
+						rig.props.type_lines.visible = fmod(t, .5) < .3
 					p.headY = sin(t * 2.2) * 1.5
 				1:                                                  # thinking: eyes drift up-right, little tilt
 					p.armR = -REACH
