@@ -52,15 +52,6 @@ PiaPia is a desktop pet for Linux and Windows: 85% mischievous troublemaker, 15%
 
 *It disappeared*: it's not lost, just hiding. Press Ctrl+Alt+P.
 
-### all its poses and faces
-
-<p align="center">
-  <img src="docs/media/poses.png" width="720" alt="all 41 of PiaPia's poses"/>
-</p>
-<p align="center">
-  <img src="docs/media/faces.png" width="720" alt="all 29 of PiaPia's faces"/>
-</p>
-
 Everything you can do with it (both modes, keyboard shortcuts, mouse, windows, terminal): **[docs/FEATURES.md](docs/FEATURES.md)**
 
 ## System requirements
