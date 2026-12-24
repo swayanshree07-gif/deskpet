@@ -1,0 +1,35 @@
+name: checks
+# There are no unit tests yet: this checks that the app loads and starts without script errors.
+on:
+  push:
+    branches: [main, 'ci/**']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - name: Download Godot
+        run: |
+          mkdir -p "$RUNNER_TEMP/godot"
+          curl -fsSL -o "$RUNNER_TEMP/godot.zip" https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+      - name: Import the project and start the pet
+        run: |
+          G="$RUNNER_TEMP/godot/Godot_v4.8-stable_linux.x86_64"
+          timeout 300 "$G" --headless --path app --import 2>&1 | tee import.log
+          timeout 120 "$G" --headless --path app --quit-after 300 2>&1 | tee run.log
+          ! grep -E 'SCRIPT ERROR|Parse Error|Failed to load' import.log run.log
+      - name: Check the shell scripts
+        run: |
+          find . -name '*.sh' -print0 | xargs -0 -n1 bash -n

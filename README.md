@@ -1,5 +1,7 @@
 # PiaPia 🐼
 
+[![checks](https://github.com/swayanshree07-gif/deskpet/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/swayanshree07-gif/deskpet/actions/workflows/checks.yml)
+
 <p align="center">
   <img src="docs/media/hero.png" width="280" alt="PiaPia, looking smug about something you did"/>
 </p>
